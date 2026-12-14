@@ -661,7 +661,7 @@
 
   const filesSection = () => {
     const files = np.files;
-    const demo = `<div class="np-demo">Demo: <button type="button" class="link" data-np-sample="good">Use sample files</button> · <button type="button" class="link" data-np-sample="errors">Add files with errors</button> · <button type="button" class="link" data-np-sample="nomodel">Files without a valid model</button></div>`;
+    const demo = ``;
     if (!files.length) {
       return `<label class="np-drop np-drop--big" data-np-drop>
           ${SVG.uploadLg}
