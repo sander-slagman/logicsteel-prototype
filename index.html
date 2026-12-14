@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LogicSteel prototype</title>
+  <meta name="claude:search" content="Clickable prototype of a steel fabrication app for planning cutting and nesting jobs. Browse projects, upload an IFC model to get a bill of materials and an interactive 3D stick model, select parts and create, review, approve or re-run nesting jobs for beam and plate machines. Light business UI with side navigation, tables and a rotatable 3D model view; uses placeholder data.">
+  <!-- Fonts: Noto Sans (body). Stratum1 is the brand display face; Barlow Condensed is the stand-in. Offline it falls back to system fonts. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Barlow+Condensed:wght@800;900&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/screens/projects.css">
+  <link rel="stylesheet" href="css/screens/overview-bom.css">
+  <link rel="stylesheet" href="css/screens/model-nesting.css">
+  <link rel="stylesheet" href="css/screens/nesting-create.css">
+  <link rel="stylesheet" href="css/screens/nesting-review.css">
+  <link rel="stylesheet" href="css/screens/settings.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <aside class="sidenav"></aside>
+    <div class="main">
+      <div class="topnav"></div>
+      <div class="body"></div>
+    </div>
+  </div>
+
+  <!-- Core (order matters) -->
+  <script src="js/steel-loaders.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/ifc.js"></script>
+  <!-- Seed data -->
+  <script src="data/projects.js"></script>
+  <script src="data/bom.js"></script>
+  <script src="data/nesting.js"></script>
+  <script src="js/model-data.js"></script>
+  <script src="js/viewer3d.js"></script>
+  <!-- Screen modules -->
+  <script src="js/screens/projects.js"></script>
+  <script src="js/screens/overview-bom.js"></script>
+  <script src="js/screens/model-nesting.js"></script>
+  <script src="js/screens/nesting-create.js"></script>
+  <script src="js/screens/nesting-review.js"></script>
+  <script src="js/screens/settings.js"></script>
+  <!-- Boot -->
+  <script src="js/app.js"></script>
+</body>
+</html>

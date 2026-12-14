@@ -1,0 +1,64 @@
+/*
+ * Shared nesting data: machines + nesting jobs, keyed by project id.
+ * Job status lifecycle (status → label in UI):
+ *   'calculating' → "Calculating"   (created via New nesting job flow, simulated)
+ *   'review'      → "Ready for review"  (draft result: approve / edit / decline)
+ *   'approved'    → "Approved"      (can be sent to machine)
+ *   'rejected'    → "Declined"      (declined, with reason in activity)
+ *   'sent'        → "Sent to machine"
+ *   'closed'      → "Closed"
+ * Job schema:
+ *   { id, projectId, status, machineId, kind: 'bar'|'plate', phaseIds: ['ph2'], material, stockCount, weightKg,
+ *     efficiency (0..1), parts, nested, createdAt, activity: [{ at, who, text }],
+ *     layouts: [{ id: 'Bar 12', profile: 'IPE 450', stockMm: 15000, fill: 0.99, pieces: [{ mark, lengthMm }] }] }
+ */
+Seed.register('machines', [
+  { id: 'v808', name: 'Voortman V808', type: 'Beam drilling', kind: 'bar' },
+  { id: 'v630', name: 'Voortman V630', type: 'Saw line', kind: 'bar' },
+  { id: 'v310', name: 'Voortman V310', type: 'Plate cutting', kind: 'plate' },
+]);
+
+Seed.register('nestingJobs', [
+  { id: 'NJ-006', projectId: 'hall-b', status: 'review', machineId: 'v630', kind: 'bar', phaseIds: ['ph2', 'ph4'], material: 'S355J2', stockCount: 18, weightKg: 4200, efficiency: 0.79, parts: 138, nested: 131, createdAt: '2026-12-11T14:20:00Z',
+    activity: [{ at: '2026-12-11T14:20:00Z', who: 'S. de Vries', text: 'Created from BOM · Phase 2, Phase 4' }, { at: '2026-12-11T14:23:00Z', who: 'System', text: 'Nesting calculated · 79% efficiency' }] },
+  { id: 'NJ-005', projectId: 'hall-b', status: 'rejected', machineId: 'v310', kind: 'plate', phaseIds: ['ph2', 'ph6'], material: 'S355J2', stockCount: 11, weightKg: 3600, efficiency: 0.67, parts: 212, nested: 189, createdAt: '2026-12-09T09:10:00Z',
+    activity: [{ at: '2026-12-09T09:10:00Z', who: 'S. de Vries', text: 'Created from BOM · Phase 2, Phase 6' }, { at: '2026-12-10T11:02:00Z', who: 'M. Jansen', text: 'Declined · Efficiency too low, combine with NJ-003 plates' }] },
+  { id: 'NJ-004', projectId: 'hall-b', status: 'approved', machineId: 'v808', kind: 'bar', phaseIds: ['ph1', 'ph2', 'ph3'], material: 'IPE 450 / HEA 400 · S355J2', stockCount: 58, weightKg: 24900, efficiency: 0.92, parts: 190, nested: 190, createdAt: '2026-12-04T08:00:00Z',
+    activity: [{ at: '2026-12-04T08:00:00Z', who: 'S. de Vries', text: 'Created from BOM · Phase 1–3' }, { at: '2026-12-05T10:30:00Z', who: 'M. Jansen', text: 'Approved' }],
+    layouts: [
+      { id: 'Bar 7', profile: 'HEA 400', stockMm: 15000, fill: 0.86 }, { id: 'Bar 8', profile: 'HEA 400', stockMm: 15000, fill: 0.99 },
+      { id: 'Bar 9', profile: 'HEA 400', stockMm: 15000, fill: 0.87 }, { id: 'Bar 10', profile: 'IPE 450', stockMm: 15000, fill: 1.0 },
+      { id: 'Bar 11', profile: 'IPE 450', stockMm: 15000, fill: 0.91 },
+      { id: 'Bar 12', profile: 'IPE 450', stockMm: 15000, fill: 0.99, pieces: [{ mark: 'P-4011', lengthMm: 12240 }, { mark: 'P-4116', lengthMm: 2180 }], scrapMm: 564 },
+    ] },
+  { id: 'NJ-003', projectId: 'hall-b', status: 'review', machineId: 'v310', kind: 'plate', phaseIds: ['ph2', 'ph3'], material: 'S355J2', stockCount: 9, weightKg: 3100, efficiency: 0.84, parts: 248, nested: 236, createdAt: '2026-12-08T13:00:00Z',
+    activity: [{ at: '2026-12-08T13:00:00Z', who: 'S. de Vries', text: 'Created from BOM · Phase 2, Phase 3' }] },
+  { id: 'NJ-002', projectId: 'hall-b', status: 'closed', machineId: 'v630', kind: 'bar', phaseIds: ['ph1'], material: 'S355J2', stockCount: 42, weightKg: 18600, efficiency: 0.88, parts: 226, nested: 226, createdAt: '2026-11-20T08:00:00Z',
+    activity: [{ at: '2026-11-20T08:00:00Z', who: 'S. de Vries', text: 'Created' }, { at: '2026-11-28T16:00:00Z', who: 'System', text: 'All parts produced · closed' }] },
+  { id: 'NJ-001', projectId: 'hall-b', status: 'approved', machineId: 'v310', kind: 'plate', phaseIds: ['ph1'], material: 'S355J2', stockCount: 6, weightKg: 2400, efficiency: 0.91, parts: 186, nested: 186, createdAt: '2026-11-18T08:00:00Z',
+    activity: [{ at: '2026-11-18T08:00:00Z', who: 'S. de Vries', text: 'Created' }, { at: '2026-11-19T09:00:00Z', who: 'M. Jansen', text: 'Approved' }] },
+]);
+
+window.Data = window.Data || {};
+(function (Data) {
+  Data.JOB_STATUS = {
+    calculating: { label: 'Calculating', tone: 'info' },
+    review: { label: 'Ready for review', tone: 'warning' },
+    approved: { label: 'Approved', tone: 'success' },
+    rejected: { label: 'Declined', tone: 'danger' },
+    sent: { label: 'Sent to machine', tone: 'success' },
+    closed: { label: 'Closed', tone: 'neutral' },
+  };
+  Data.jobs = (projectId) => (Store.db.nestingJobs || []).filter((j) => j.projectId === projectId);
+  Data.job = (id) => (Store.db.nestingJobs || []).find((j) => j.id === id);
+  Data.machine = (id) => (Store.db.machines || []).find((m) => m.id === id);
+  Data.nextJobId = () => {
+    const n = Math.max(0, ...(Store.db.nestingJobs || []).map((j) => +j.id.replace(/\D/g, '') || 0)) + 1;
+    return 'NJ-' + String(n).padStart(3, '0');
+  };
+  /** Status badge with a coloured dot, as in the Figma tables */
+  Data.jobBadge = (status) => {
+    const s = Data.JOB_STATUS[status] || { label: status, tone: 'neutral' };
+    return UI.raw(`<span class="badge badge--${s.tone} badge--dot">${UI.esc(s.label)}</span>`);
+  };
+})(window.Data);

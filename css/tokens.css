@@ -1,0 +1,68 @@
+/* Design tokens: taken from the Figma variables of "v2 Unified" */
+:root {
+  /* Brand */
+  --brand-red: #b1051d;
+  --brand-red-hover: #8f0417;
+  --brand-grey: #5d5f62;
+
+  /* Surface */
+  --surface-page: #f7f7f7;
+  --surface-card: #ffffff;
+  --surface-muted: #eeeeee;
+  --surface-brand: #b1051d;
+  --surface-warning: #fff1db;
+  --surface-success: #e3f5ec;
+  --surface-danger: #fde8eb;
+  --surface-info: #e8f0fb;
+
+  /* Text */
+  --text-primary: #333333;
+  --text-secondary: #6b7280;
+  --text-inverse: #ffffff;
+  --text-warning: #8a4b00;
+  --text-success: #0f7a4a;
+  --text-danger: #b1051d;
+  --text-link: #b1051d;
+
+  /* Border */
+  --border-divider: #bbbbbb;
+  --border-input: #999999;
+  --border-subtle: #e2e2e2;
+  --border-brand: #b1051d;
+
+  /* Status / data colours (phases, progress) */
+  --status-success: #16a36a;
+  --status-warning: #f59e0b;
+  --status-danger: #e0526a;
+  --status-info: #3b82f6;
+  --phase-1: #1f5fa8;
+  --phase-2: #5aa3e8;
+  --phase-3: #a7cdf2;
+  --phase-4: #b9a6e3;
+  --phase-5: #e0e0e0;
+  --phase-6: #e0e0e0;
+
+  /* Elevation */
+  --shadow-button: 0 1px 2px #1a1a1f1f, 0 2px 4px #1a1a1f1a;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .06);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, .16);
+  --shadow-avatar: 0 2px 2px #00000026;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 100px;
+
+  /* Type: Stratum1 is the brand display face; not web-licensed here, so fall back to a heavy condensed face */
+  --font-display: "Stratum1", "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Noto Sans", "Segoe UI", system-ui, sans-serif;
+
+  /* Layout */
+  --sidenav-w: 240px;
+  --sidenav-w-collapsed: 72px;
+  --topnav-h: 61px;
+  --header-h: 64px;
+  --panel-w: 504px;
+  --content-pad: 32px;
+}

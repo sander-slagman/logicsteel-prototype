@@ -1,0 +1,45 @@
+/* Settings screens (js/screens/settings.js) */
+.st-layout { display: grid; grid-template-columns: 280px minmax(0, 880px); gap: 24px; align-items: start; }
+.st-nav { padding: 8px; position: sticky; top: calc(var(--topnav-h) + 24px); display: flex; flex-direction: column; gap: 2px; }
+.st-nav__item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--radius-md); border-left: 2px solid transparent; }
+.st-nav__item span { font-size: 12px; color: var(--text-secondary); }
+.st-nav__item:hover { background: var(--surface-muted); }
+.st-nav__item:focus-visible { outline: 2px solid var(--brand-red); outline-offset: -2px; }
+.st-nav__item.is-active { background: var(--surface-muted); border-left-color: var(--brand-red); }
+.st-body, .st-single { display: flex; flex-direction: column; gap: 16px; }
+.st-single { max-width: 920px; }
+.st-card { padding: 0; overflow: hidden; }
+.st-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 20px 24px 12px; }
+.st-card__head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.st-card__head p { margin: 4px 0 0; color: var(--text-secondary); font-size: 13px; }
+.st-row { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 24px; align-items: center; padding: 12px 24px; border-top: 1px solid var(--border-subtle); }
+.st-row--role { grid-template-columns: 140px 1fr; padding-top: 10px; padding-bottom: 10px; }
+.st-row--role span { color: var(--text-secondary); }
+.st-row__label { display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+.st-row__label small { font-weight: 400; color: var(--text-secondary); font-size: 12px; }
+.st-row__control { display: flex; align-items: center; gap: 8px; max-width: 420px; }
+.st-unit { color: var(--text-secondary); font-size: 13px; }
+.st-row__control .input[type=number] { width: 120px; }
+.st-savebar { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border-subtle); }
+.st-body > .st-savebar { border: 0; padding: 0; }
+.st-table { border-top: 1px solid var(--border-subtle); }
+.st-table th:first-child, .st-table td:first-child { padding-left: 24px; }
+.st-right { text-align: right; padding-right: 16px !important; }
+.st-muted { color: var(--text-secondary); font-size: 13px; }
+.st-toggle { position: relative; display: inline-block; width: 36px; height: 20px; flex: none; }
+.st-toggle input { opacity: 0; width: 0; height: 0; }
+.st-toggle span { position: absolute; inset: 0; background: #c9c9c9; border-radius: 10px; cursor: pointer; transition: background .15s; }
+.st-toggle span::before { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.st-toggle input:checked + span { background: var(--brand-red); }
+.st-toggle input:checked + span::before { transform: translateX(16px); }
+.st-toggle input:focus-visible + span { outline: 2px solid var(--brand-red); outline-offset: 2px; }
+.st-machine, .st-integration, .st-danger { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-top: 1px solid var(--border-subtle); }
+.st-machine__icon { width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--surface-muted); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); flex: none; }
+.st-machine__main, .st-integration > div, .st-danger > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.st-machine__main span, .st-integration > div > span, .st-danger > div > span { font-size: 13px; color: var(--text-secondary); }
+.st-profile { display: flex; align-items: center; gap: 16px; padding: 4px 24px 16px; }
+.st-profile img { width: 64px; height: 64px; border-radius: var(--radius-md); }
+.st-table td.st-right, .st-table th.st-right { text-align: right; padding-right: 24px !important; font-variant-numeric: tabular-nums; }
+.st-table .icon-btn { width: 32px; height: 32px; font-size: 16px; }
+.st-danger [data-st-delete] { color: var(--text-danger); border-color: var(--text-danger); }
+.st-danger [data-st-delete]:hover { background: var(--surface-danger); }

@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PartList project="Demo Hall" source="Tekla Structures 2025" created="2026-12-13T12:00:00">
+  <Part phase="1" assembly="C-101" mark="P-111" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="1" assembly="C-101" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="1" assembly="C-102" mark="P-121" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="1" assembly="C-101" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="1" assembly="B-101" mark="P-131" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="1" assembly="B-101" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="1" assembly="B-102" mark="P-141" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="1" assembly="B-101" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="BR-601" mark="P-601" name="BRACING" profile="L 100×10" material="S235JR" qty="1" lengthMm="9605" weightKg="144.1"/>
+  <Part phase="1" assembly="BR-601" mark="P-601" name="BRACING" profile="L 100×10" material="S235JR" qty="1" lengthMm="9605" weightKg="144.1"/>
+  <Part phase="1" assembly="C-201" mark="P-211" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="1" assembly="C-101" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="1" assembly="C-202" mark="P-221" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="1" assembly="C-101" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="1" assembly="B-201" mark="P-231" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="1" assembly="B-101" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="1" assembly="B-202" mark="P-241" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="1" assembly="B-101" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="C-301" mark="P-311" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="1" assembly="C-101" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="1" assembly="C-302" mark="P-321" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="1" assembly="C-101" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="1" assembly="B-301" mark="P-331" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="1" assembly="B-101" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="1" assembly="B-302" mark="P-341" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="1" assembly="B-101" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="1" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="C-401" mark="P-411" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="2" assembly="C-401" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="2" assembly="C-402" mark="P-421" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="2" assembly="C-401" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="2" assembly="B-401" mark="P-431" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="2" assembly="B-401" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="2" assembly="B-402" mark="P-441" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="2" assembly="B-401" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="C-501" mark="P-511" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="2" assembly="C-401" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="2" assembly="C-502" mark="P-521" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="2" assembly="C-401" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="2" assembly="B-501" mark="P-531" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="2" assembly="B-401" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="2" assembly="B-502" mark="P-541" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="2" assembly="B-401" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="C-601" mark="P-611" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="2" assembly="C-401" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="2" assembly="C-602" mark="P-621" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="2" assembly="C-401" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="2" assembly="B-601" mark="P-631" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="2" assembly="B-401" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="2" assembly="B-602" mark="P-641" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="2" assembly="B-401" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="2" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="C-701" mark="P-711" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="3" assembly="C-701" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="3" assembly="C-702" mark="P-721" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="3" assembly="C-701" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="3" assembly="B-701" mark="P-731" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="3" assembly="B-701" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="3" assembly="B-702" mark="P-741" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="3" assembly="B-701" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="PU-501" mark="P-501" name="PURLIN" profile="UNP 160" material="S355J2" qty="1" lengthMm="6000" weightKg="112.8"/>
+  <Part phase="3" assembly="BR-601" mark="P-601" name="BRACING" profile="L 100×10" material="S235JR" qty="1" lengthMm="9605" weightKg="144.1"/>
+  <Part phase="3" assembly="BR-601" mark="P-601" name="BRACING" profile="L 100×10" material="S235JR" qty="1" lengthMm="9605" weightKg="144.1"/>
+  <Part phase="3" assembly="C-801" mark="P-811" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="3" assembly="C-701" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="3" assembly="C-802" mark="P-821" name="COLUMN" profile="HEA 400" material="S355J2" qty="1" lengthMm="7500" weightKg="937.5"/>
+  <Part phase="3" assembly="C-701" mark="P-901" name="BASE PLATE" profile="PL 25×400" material="S355J2" qty="1" lengthMm="400" weightKg="31.4"/>
+  <Part phase="3" assembly="B-801" mark="P-831" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="3" assembly="B-701" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+  <Part phase="3" assembly="B-802" mark="P-841" name="RAFTER" profile="IPE 450" material="S355J2" qty="1" lengthMm="12120" weightKg="940.5"/>
+  <Part phase="3" assembly="B-701" mark="P-902" name="END PLATE" profile="PL 25×300" material="S355J2" qty="1" lengthMm="200" weightKg="42.4"/>
+</PartList>
