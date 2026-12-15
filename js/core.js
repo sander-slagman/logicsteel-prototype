@@ -195,6 +195,15 @@
     Store.db._seed = SEED_VERSION;
     // fill keys that exist in seed but not in saved
     Object.keys(Seed._data).forEach((k) => { if (Store.db[k] === undefined) Store.db[k] = JSON.parse(JSON.stringify(Seed._data[k])); });
+    // phase colours changed (phases 1–4: green, purple, yellow, blue): move seeded phases still on an old default colour
+    const OLD = ['#1f5fa8', '#2f80ed', '#5aa3e8', '#8b5cf6', '#f59e0b', '#16a36a'];
+    (Seed._data.projects || []).forEach((sp) => {
+      const p = (Store.db.projects || []).find((x) => x.id === sp.id);
+      if (p && p !== sp) (p.phases || []).forEach((ph) => {
+        const s = (sp.phases || []).find((x) => x.id === ph.id);
+        if (s && s.color !== ph.color && OLD.includes(String(ph.color).toLowerCase()) && !OLD.includes(s.color)) ph.color = s.color;
+      });
+    });
   };
   Store.save = () => {
     // storage can be missing (sandboxed/hosted preview): the prototype then simply runs in memory

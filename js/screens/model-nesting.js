@@ -15,8 +15,8 @@
   const A = 'assets/model-nesting/';
   const e = UI.esc;
   /** Phase colours used in the Figma model (phase 1..6) */
-  const PAL = ['#00549B', '#0070CE', '#35A3FF', '#7A5AC8', '#FF9900', '#00AB74'];
-  const PAL_TINT = ['#e3edf6', '#eaf3fc', '#e6f3ff', '#efeaf8', '#fff3e0', '#e0f5ee'];
+  const PAL = ['#00ab74', '#7a5ac8', '#eab308', '#0070ce', '#e0526a', '#35a3ff']; // phases 1–4: green, purple, yellow, blue
+  const PAL_TINT = ['#e0f5ee', '#efeaf8', '#fdf6dc', '#eaf3fc', '#fbe9ec', '#e6f3ff'];
   const NEST_COLOR = { approved: '#16a36a', closed: '#16a36a', sent: '#16a36a', review: '#f59e0b', calculating: '#3b82f6', rejected: '#e0526a', none: '#c4c9cf' };
 
   /* Stick model segments from Figma frame 08 "Stick model · colour by phase" (656 × 488):
@@ -97,7 +97,7 @@
   }
   const phaseLabel = (ph) => `Phase ${ph.no} · ${ph.short}`;
   function phaseChip(ph) {
-    return `<span class="mn-chip" style="background:${ph.tint};color:${ph.idx === 0 ? '#00549b' : '#00549b'}"><i style="background:${ph.color}"></i>${e(phaseLabel(ph))}</span>`;
+    return `<span class="mn-chip" style="background:${ph.tint};color:#333"><i style="background:${ph.color}"></i>${e(phaseLabel(ph))}</span>`;
   }
   function phasePills(p, ids) {
     const phs = phasesOf(p);

@@ -338,7 +338,7 @@
   // POC demo: every file is accepted (the project is always built from the demo hall), so the picker is not filtered
   const ACCEPT = '';
   const MAX = 500e6;
-  const PHASE_COLORS = ['#1f5fa8', '#2f80ed', '#5aa3e8', '#8b5cf6', '#f59e0b', '#16a36a', '#e0526a', '#0f7a4a'];
+  const PHASE_COLORS = ['#00ab74', '#7a5ac8', '#eab308', '#0070ce', '#e0526a', '#35a3ff', '#ff9900', '#0f7a4a'];
   const HALL_PHASES = ['Stability core', 'Bays 2–4', 'Bays 4–6', 'Gable & roof bracing', 'Mezzanine', 'Stairs & handrails'];
   const GEN_PHASES = ['Main frames', 'Roof', 'Bracing', 'Floors', 'Stairs', 'Facade', 'Canopy', 'Ancillaries'];
 

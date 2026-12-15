@@ -12,7 +12,7 @@
  */
 (function (Data) {
   'use strict';
-  const PHASE_COLORS = ['#1f5fa8', '#2f80ed', '#5aa3e8', '#8b5cf6', '#f59e0b', '#16a36a', '#e0526a', '#0f7a4a', '#6b7280'];
+  const PHASE_COLORS = ['#00ab74', '#7a5ac8', '#eab308', '#0070ce', '#e0526a', '#35a3ff', '#ff9900', '#0f7a4a', '#6b7280']; // phases 1–4: green, purple, yellow, blue
   const MAX_ASSEMBLY_ROWS = 2500;
   const MAX_SEGMENTS = 20000;
 

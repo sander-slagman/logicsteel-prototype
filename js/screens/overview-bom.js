@@ -10,7 +10,7 @@
 
   const A = 'assets/overview-bom/';
   const e = UI.esc;
-  const PALETTE = ['#00549b', '#0070ce', '#35a3ff', '#7a5ac8', '#ff9900', '#00ab74'];
+  const PALETTE = ['#00ab74', '#7a5ac8', '#eab308', '#0070ce', '#e0526a', '#35a3ff']; // phases 1–4: green, purple, yellow, blue
   const DAY = 864e5;
 
   /* ================================================================== small helpers */
