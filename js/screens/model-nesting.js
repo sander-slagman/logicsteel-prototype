@@ -90,10 +90,10 @@
         idx: i, no: ph.no || i + 1, short, color: PAL[i % PAL.length], tint: PAL_TINT[i % PAL.length],
         assemblies: ph.assemblies != null ? ph.assemblies : Math.round((p.assemblies || 0) / n),
         parts: ph.parts != null ? ph.parts : Math.round((p.parts || 0) / n),
-        nestedPct: ph.nestedPct != null ? ph.nestedPct : (ph.status === 'complete' ? 100 : ph.status === 'planned' ? 0 : (p.nestedPct || 0)),
+        basePct: ph.nestedPct != null ? ph.nestedPct : (ph.status === 'complete' ? 100 : ph.status === 'planned' ? 0 : (p.nestedPct || 0)),
         warnings: ph.warnings != null ? ph.warnings : 0,
       });
-    });
+    }).map((ph) => Object.assign(ph, { nestedPct: Data.phaseNested(p.id, ph.id, ph.parts, ph.basePct).nestedPct }));
   }
   const phaseLabel = (ph) => `Phase ${ph.no} · ${ph.short}`;
   function phaseChip(ph) {
@@ -219,7 +219,7 @@
     const m = ms[0];
     const t = TYPES[m.type];
     const ph = model.phs.find((x) => x.id === m.phaseId) || {};
-    const nested = (hash(mark) % 100) < (ph.nestedPct || 0);
+    const nested = (hash(mark) % 100) < ((ph.basePct != null ? ph.basePct : ph.nestedPct) || 0);
     const job = nested ? Data.jobs(pid).find((j) => (j.phaseIds || []).includes(m.phaseId) && ['approved', 'closed', 'sent'].includes(j.status)) : null;
     return {
       mark, name: t.label + (m.grid ? ` · frame grid ${m.grid}` : ''), profile: t.profile, material: 'S355J2', lengthMm: t.len,

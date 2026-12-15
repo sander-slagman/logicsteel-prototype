@@ -76,6 +76,73 @@ window.Data = window.Data || {};
     const m = ix.map;
     return (part && (m.get(phaseId + '|' + asm + '/' + part) || m.get(phaseId + '|~' + part))) || m.get(phaseId + '|' + asm) || m.get(phaseId + '|~' + asm) || null;
   };
+  /**
+   * Parts nested by app-created jobs on top of the seeded progress (seeded nestedPct stays the baseline).
+   * Data.nestExtra(pid) → { total, byPhase: { phId: qty } }: quantities of BOM parts held by a live job
+   * (not declined, not discarded) that were not already nested in the seed data.
+   */
+  const extraCache = {};
+  Data.nestExtra = function (pid) {
+    const jobs = Data.jobs(pid).filter((j) => !j.unlinked && Array.isArray(j.partKeys));
+    const sig = jobs.map((j) => j.id + ':' + j.status + ':' + j.partKeys.length).join(',');
+    if (extraCache[pid] && extraCache[pid].sig === sig) return extraCache[pid].val;
+    const val = { total: 0, byPhase: {} };
+    const seen = new Set();
+    const live = jobs.filter((j) => j.status !== 'rejected');
+    const add = (ph, q) => { val.byPhase[ph] = (val.byPhase[ph] || 0) + q; val.total += q; };
+    live.forEach((j) => j.partKeys.forEach((k) => {
+      const i = k.indexOf('|'); const ph = k.slice(0, i); const rest = k.slice(i + 1); const s = rest.indexOf('/');
+      const asmMark = s < 0 ? rest : rest.slice(0, s); const partMark = s < 0 ? null : rest.slice(s + 1);
+      const a = ((Data.assemblies && Data.assemblies(pid, ph)) || []).find((x) => x.mark === asmMark);
+      if (!a) { if (!seen.has(k)) { seen.add(k); add(ph, 1); } return; }
+      const seeded = (x) => x && x.nest && !(Data.job(x.nest.jobId) || {}).unlinked;
+      const parts = a.parts && a.parts.length ? a.parts : null;
+      if (!parts) { // assembly without part list: count the assembly quantity once
+        const key = ph + '|' + asmMark;
+        if (seen.has(key)) return; seen.add(key);
+        if (!(a.nestJob && !(Data.job(a.nestJob) || {}).unlinked && a.nestJob !== j.id)) add(ph, a.qty || 1);
+        return;
+      }
+      (partMark ? parts.filter((x) => x.mark === partMark) : parts).forEach((x) => {
+        const key = ph + '|' + asmMark + '/' + x.mark;
+        if (seen.has(key)) return; seen.add(key);
+        if (!seeded(x)) add(ph, x.qty || 1);
+      });
+    }));
+    extraCache[pid] = { sig, val };
+    return val;
+  };
+  /** Uploaded projects: the BOM read from the file is complete, so measure against its own part quantities */
+  const fileQty = (pid, phId) => {
+    const pr = Store.project && Store.project(pid);
+    if (!pr || !pr.uploaded) return null;
+    const rows = (Data.assemblies && Data.assemblies(pid, phId)) || [];
+    return rows.reduce((s, a) => s + (a.parts && a.parts.length ? a.parts.reduce((t, x) => t + (x.qty || 1), 0) : a.qty || 1), 0) || null;
+  };
+  /** Phase progress with app-created jobs added: { nestedParts, nestedPct } from the seeded baseline */
+  Data.phaseNested = function (pid, phId, parts, basePct) {
+    const own = fileQty(pid, phId);
+    if (own) {
+      const n = Math.min(own, (Data.nestExtra(pid).byPhase[phId]) || 0);
+      return { nestedParts: Math.round((parts || own) * n / own), nestedPct: Math.round(n / own * 100) };
+    }
+    const base = Math.floor((parts || 0) * (basePct || 0) / 100);
+    const extra = (Data.nestExtra(pid).byPhase[phId]) || 0;
+    if (!extra || !parts) return { nestedParts: base, nestedPct: basePct || 0 };
+    const nestedParts = Math.min(parts, base + extra);
+    return { nestedParts, nestedPct: Math.max(basePct || 0, Math.min(100, Math.round(nestedParts / parts * 100)) || 1) };
+  };
+  /** Project progress with app-created jobs added */
+  Data.projectNestedPct = function (p) {
+    if (p.uploaded) {
+      let all = 0, done = 0;
+      (p.phases || []).forEach((ph) => { const q = fileQty(p.id, ph.id) || 0; all += q; done += Math.min(q, Data.nestExtra(p.id).byPhase[ph.id] || 0); });
+      if (all) return Math.round(done / all * 100);
+    }
+    const base = p.nestedPct || 0; const extra = Data.nestExtra(p.id).total;
+    if (!extra || !p.parts) return base;
+    return Math.max(base, Math.min(100, Math.round((Math.floor(p.parts * base / 100) + extra) / p.parts * 100)) || 1);
+  };
   /** Any app-created job holding the assembly or at least one of its parts (for assembly chips) */
   Data.asmNestRef = (pid, phaseId, asm) => Data.nestRef(pid, phaseId, asm) || (Data.nestRef(pid, phaseId, asm + '/*', null) || null);
   /** Where a BOM part is nested: the newest app-created job that holds it, else its seeded nest info, else null */

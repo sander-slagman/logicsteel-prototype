@@ -57,7 +57,9 @@
     return list.map((ph, i) => {
       const no = ph.no || i + 1;
       const parts = ph.parts != null ? ph.parts : split(partsTotal, i);
-      const nestedPct = ph.nestedPct != null ? ph.nestedPct : ph.status === 'complete' ? 100 : ph.status === 'in-progress' ? ipPct : 0;
+      const basePct = ph.nestedPct != null ? ph.nestedPct : ph.status === 'complete' ? 100 : ph.status === 'in-progress' ? ipPct : 0;
+      const live = Data.phaseNested(p.id, ph.id, parts, basePct); // seeded baseline + parts in jobs made in the app
+      const nestedPct = live.nestedPct;
       let warnings = ph.warnings;
       if (warnings == null) {
         warnings = ph.status === 'complete' ? 0 : Math.ceil((p.warnings || 0) / open);
@@ -71,8 +73,8 @@
         shownStatus: ph.status === 'planned' && nestedPct > 0 ? 'in-progress' : (ph.status || 'planned'),
         color: ph.colorSet ? ph.color : PALETTE[(no - 1) % PALETTE.length],
         assemblies: ph.assemblies != null ? ph.assemblies : split(p.assemblies || 0, i),
-        parts, nestedPct, warnings,
-        nestedParts: Math.floor(parts * nestedPct / 100),
+        parts, nestedPct, basePct, warnings,
+        nestedParts: live.nestedParts,
         weightKg: ph.weightKg != null ? ph.weightKg : Math.round((p.weightKg || 0) * (partsTotal ? parts / partsTotal : 1 / n)),
         source: ph.source || 'Tekla',
       };
@@ -105,7 +107,7 @@
     const rows = Data.assemblies(pid, ph.id) || [];
     if (rows.length && rows[0].generated) {
       const jobs = phaseJobs(pid, ph.id).filter((j) => j.kind === 'bar' && j.status !== 'rejected');
-      const nestedRows = Math.round(rows.length * ph.nestedPct / 100);
+      const nestedRows = Math.round(rows.length * (ph.basePct != null ? ph.basePct : ph.nestedPct) / 100);
       rows.forEach((r, i) => {
         if (/undefined/.test(r.mark)) r.mark = r.mark.replace('undefined', String(ph.no));
         if (!r._ob) {
@@ -131,7 +133,7 @@
       out.push({
         mark: `${PREFIX[name]}-${ph.no}${String(i + 1).padStart(2, '0')}`, name: `${name} ${i + 1}`, profile, material, lengthMm, qty,
         weightKg: Math.round(kgm * lengthMm / 1000), phaseId: ph.id, warnings: [], generated: true, extra: true,
-        nestJob: jobs.length && r() * 100 < ph.nestedPct ? jobs[i % jobs.length].id : null,
+        nestJob: jobs.length && r() * 100 < (ph.basePct != null ? ph.basePct : ph.nestedPct) ? jobs[i % jobs.length].id : null,
       });
     }
     return out;
@@ -1119,7 +1121,7 @@
         const name = ph.prefixed ? `Phase ${ph.no} · ${ph.name}` : ph.name;
         return Object.assign(o, {
           id: ph.id, no: ph.no, name, due: ph.due, status: o.status || ph.status, color: ph.color, colorSet: true,
-          assemblies: ph.assemblies, parts: ph.parts, nestedPct: ph.parts ? Math.round(ph.nestedParts / ph.parts * 100) || ph.nestedPct : 0,
+          assemblies: ph.assemblies, parts: ph.parts, nestedPct: ph.basePct != null ? ph.basePct : ph.parts ? Math.round(ph.nestedParts / ph.parts * 100) || ph.nestedPct : 0,
           warnings: ph.warnings, weightKg: Math.round(ph.weightKg), source: ph.source,
         });
       });

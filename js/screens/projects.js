@@ -36,15 +36,16 @@
   const GREY = '#e6e6e6';
 
   /** Segment colour/opacity: complete = phase colour, in progress (or partly nested) = 45 %, untouched = grey */
-  const segStyle = (ph) => {
+  const segStyle = (ph, p) => {
     if (isComplete(ph)) return `background:${ph.color}`;
     const grey = /^#e[0-9a-f]e[0-9a-f]e[0-9a-f]$/i.test(ph.color || '');
-    if (!grey && (ph.status === 'in-progress' || ph.nestedPct > 0)) return `background:${ph.color};opacity:.45`;
+    if (!grey && (ph.status === 'in-progress' || (p ? phasePct(p, ph) : ph.nestedPct) > 0)) return `background:${ph.color};opacity:.45`;
     return `background:${GREY}`;
   };
   const phaseLabel = (ph) => ph.no ? `${ph.no} · ${ph.name}` : String(ph.name || '').replace(/^Phase\s+/, '');
   const phaseLong = (ph) => ph.no ? `Phase ${ph.no} · ${ph.name}` : ph.name;
-  const phasePct = (p, ph) => ph.nestedPct != null ? ph.nestedPct : isComplete(ph) ? 100 : ph.status === 'in-progress' ? (p.nestedPct || 0) : 0;
+  const phaseBase = (p, ph) => ph.nestedPct != null ? ph.nestedPct : isComplete(ph) ? 100 : ph.status === 'in-progress' ? (p.nestedPct || 0) : 0;
+  const phasePct = (p, ph) => Data.phaseNested(p.id, ph.id, ph.parts != null ? ph.parts : Math.round((p.parts || 0) / Math.max(1, p.phases.length)), phaseBase(p, ph)).nestedPct;
 
   /** { date: 'dd/mm/yyyy', label: 'Phase 2 · Bays 2–4' } or null when everything is complete */
   const nextDue = (p) => {
@@ -119,7 +120,7 @@
   const card = (p) => {
     const nd = nextDue(p);
     const n = p.phases.length;
-    const pct = p.nestedPct || 0;
+    const pct = Data.projectNestedPct(p);
     return `<a class="pj-card" href="#/p/${e(p.id)}/loading" data-pid="${e(p.id)}">
       <div class="pj-card__thumb">${Data.modelThumb(p)}</div>
       <div class="pj-card__body">
@@ -132,7 +133,7 @@
         </div>
         <div class="pj-meter">
           <div class="pj-meter__head"><span>Phases</span><b>${completeCount(p)} of ${n} complete</b></div>
-          <div class="pj-segs">${p.phases.map((ph) => `<i style="${segStyle(ph)}" title="${e(phaseLong(ph))}"></i>`).join('')}</div>
+          <div class="pj-segs">${p.phases.map((ph) => `<i style="${segStyle(ph, p)}" title="${e(phaseLong(ph))}"></i>`).join('')}</div>
         </div>
         <div class="pj-meter">
           <div class="pj-meter__head"><span>Parts nested</span><b>${pct}%</b></div>
@@ -152,7 +153,7 @@
   /* ---------------------------------------------------------------- list */
   const row = (p, sel) => {
     const nd = nextDue(p);
-    const pct = p.nestedPct || 0;
+    const pct = Data.projectNestedPct(p);
     return `<div class="pj-row ${sel ? 'is-selected' : ''}" data-pj-row="${e(p.id)}" tabindex="0">
       <div class="pj-c pj-c--project">
         <span class="pj-row__thumb">${Data.modelThumb(p)}</span>
@@ -160,7 +161,7 @@
         ${p.warnings ? `<span class="pj-row__warn" title="${p.warnings} import warning${p.warnings > 1 ? 's' : ''}">${warnBadge(p.warnings)}</span>` : ''}
       </div>
       <div class="pj-c pj-c--client" title="${e(p.client)}">${e(p.client)}</div>
-      <div class="pj-c pj-c--phases"><span class="pj-minisegs">${p.phases.map((ph) => `<i style="${segStyle(ph)}"></i>`).join('')}</span><span class="pj-muted">${completeCount(p)}/${p.phases.length}</span></div>
+      <div class="pj-c pj-c--phases"><span class="pj-minisegs">${p.phases.map((ph) => `<i style="${segStyle(ph, p)}"></i>`).join('')}</span><span class="pj-muted">${completeCount(p)}/${p.phases.length}</span></div>
       <div class="pj-c pj-c--parts">${UI.fmt.num(p.parts)}</div>
       <div class="pj-c pj-c--nested"><span class="pj-track pj-track--sm"><i style="width:${pct}%;${pct >= 100 ? 'background:var(--status-success)' : ''}"></i></span><b>${pct}%</b></div>
       <div class="pj-c pj-c--next">${nd ? `<span><b>${e(nd.date)}</b><small>${e(nd.label)}</small></span>` : '<span><b>—</b><small class="pj-ok">All phases complete</small></span>'}</div>

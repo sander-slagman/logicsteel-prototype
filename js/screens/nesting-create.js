@@ -348,9 +348,10 @@
       const items = asms.flatMap((a) => asmItems(a, ph.id));
       const st = tri(items, f.sel);
       const open = !!f.expanded[ph.id] || (!!q && asms.some(match));
-      const nestedPct = ph.nestedPct != null ? ph.nestedPct : Math.round(100 * asms.filter((a) => a.nestJob).length / Math.max(1, asms.length));
       const asmCount = ph.assemblies != null ? ph.assemblies : asms.length;
       const partCount = ph.parts != null ? ph.parts : sum(items, (x) => x.it.qty || 1);
+      const basePct = ph.nestedPct != null ? ph.nestedPct : Math.round(100 * asms.filter((a) => a.nestJob).length / Math.max(1, asms.length));
+      const nestedPct = Data.phaseNested(pid, ph.id, partCount, basePct).nestedPct;
       const warns = ph.warnings != null ? ph.warnings : asms.filter((a) => (a.warnings || []).length).length;
       const nJobs = jobs.filter((j) => (j.phaseIds || []).includes(ph.id)).length;
       let out = `<div class="nc-phase ${open ? 'is-open' : ''} ${st !== 'none' ? 'is-sel' : ''}" data-phase-row="${ph.id}" style="--ph:${esc(ph.color || '#0070ce')}">
@@ -420,10 +421,11 @@
   }
 
   function projectSummaryHtml(p) {
-    const nested = Math.round(p.parts * (p.nestedPct || 0) / 100);
+    const pct = Data.projectNestedPct(p);
+    const nested = Math.round(p.parts * pct / 100);
     return `<div class="nc-psum">
       <span>Phases <b>${(p.phases || []).length}</b></span><span>Assemblies <b>${num(p.assemblies)}</b></span>
-      <span>Parts <b>${num(p.parts)}</b></span><span>Nested <b>${num(nested)} (${p.nestedPct || 0}%)</b></span>
+      <span>Parts <b>${num(p.parts)}</b></span><span>Nested <b>${num(nested)} (${pct}%)</b></span>
       <span>Total weight <b>${t1(p.weightKg)}</b></span>
     </div>`;
   }
