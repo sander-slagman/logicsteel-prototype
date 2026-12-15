@@ -334,7 +334,8 @@
 
   /* ================================================================== new project (N1–N6) */
   const SUPPORTED = { ifc: 'model', ifczip: 'model', stp: 'model', step: 'model', zip: 'nc', nc1: 'nc', nc: 'nc', dstv: 'nc', csv: 'bom', xlsx: 'bom', xls: 'bom', xml: 'bom' };
-  const ACCEPT = '.ifc,.ifczip,.stp,.step,.zip,.nc1,.nc,.dstv,.csv,.xlsx,.xls,.xml';
+  // POC demo: every file is accepted (the project is always built from the demo hall), so the picker is not filtered
+  const ACCEPT = '';
   const MAX = 500e6;
   const PHASE_COLORS = ['#1f5fa8', '#2f80ed', '#5aa3e8', '#8b5cf6', '#f59e0b', '#16a36a', '#e0526a', '#0f7a4a'];
   const HALL_PHASES = ['Stability core', 'Bays 2–4', 'Bays 4–6', 'Gable & roof bracing', 'Mezzanine', 'Stairs & handrails'];
@@ -372,13 +373,25 @@
   function makeEntry(src) {
     const ext = extOf(src.name);
     return {
-      id: UI.uid('f'), name: src.name, size: src.size, ext, kind: SUPPORTED[ext] || null,
+      id: UI.uid('f'), name: src.name, size: src.size, ext, kind: SUPPORTED[ext] || 'doc',
       status: 'queued', progress: 0, msg: '', file: src.file || null, sample: src.sample || null, result: null,
     };
   }
 
+  /** Uploads without any model file still get one: an invisible entry read from the demo hall */
+  function ensureModel() {
+    const real = np.files.filter((f) => f.kind === 'model' && !f.hidden);
+    np.files = np.files.filter((f) => !f.hidden || !real.length);
+    if (real.length || np.files.some((f) => f.hidden) || !np.files.length || typeof window.DEMO_IFC !== 'string') return;
+    const f = { id: UI.uid('f'), name: 'Demo_Hall_Large.ifc', size: window.DEMO_IFC.length, ext: 'ifc', kind: 'model', status: 'done', progress: 1, msg: '', file: null, sample: null, hidden: true };
+    try { f.result = analyseIfcText(f, window.DEMO_IFC, true); } catch (err) { f.result = fakeCounts(f); }
+    np.files.unshift(f);
+  }
+  const shownFiles = () => np.files.filter((f) => !f.hidden);
+
   function addFiles(list) {
     list.forEach((src) => np.files.push(makeEntry(src)));
+    ensureModel();
     np.files.filter((f) => f.status === 'queued').forEach(processEntry);
     renderFiles();
   }
@@ -568,10 +581,7 @@
     f.status = 'queued'; f.progress = 0; f.msg = ''; f.result = null;
     const token = f.token = UI.uid('t');
     const live = () => np && np.files.includes(f) && f.token === token;
-    if (!f.kind) return fail(f, `${(f.ext || 'This file type').toUpperCase()} isn't supported. Export IFC or STEP from Tekla.`, ['replace', 'remove']);
-    if (f.size > MAX) return fail(f, `File is larger than 500 MB. Compress it as .${f.kind === 'model' ? 'ifczip' : 'zip'}.`, ['replace', 'remove']);
-    const dup = np.files.find((o) => o !== f && o.status !== 'error' && baseKey(o.name) === baseKey(f.name) && o.size === f.size);
-    if (dup) return fail(f, `Same file as ${dup.name}.`, ['remove']);
+    // POC demo: no type, size or duplicate checks; every file is accepted
 
     f.status = 'uploading';
     const ms = Math.max(700, Math.min(2600, 600 + (f.size / 1e6) * 30));
@@ -579,30 +589,23 @@
     if (!live()) return;
 
     f.status = 'reading'; f.progress = 0; tickRow(f);
-    const work = f.kind === 'model' ? analyseModel(f) : f.kind === 'bom' ? analyseBom(f) : analyseNc(f);
+    const work = (f.kind === 'model' ? analyseModel(f) : f.kind === 'bom' ? analyseBom(f) : f.kind === 'nc' ? analyseNc(f) : Promise.resolve(null)).catch((err) => { console.warn('read failed, using demo', err); return null; });
     const readMs = f.kind === 'model' ? Math.max(900, Math.min(2200, f.size / 1e6 * 25)) : 500;
     const [res] = await Promise.all([work, sim(readMs, (t) => { if (live()) { f.progress = Math.max(0, t); tickRow(f); } })]);
     if (!live()) return;
 
+    // POC demo: nothing fails. Models that can't be read become the demo hall; NC and BOM files always match it.
+    const demoParts = () => { const m = np.files.find((x) => x.kind === 'model' && x.status === 'done' && x.result); return (m && m.result.parts) || 282; };
+    f.status = 'done';
     if (f.kind === 'model') {
-      if (res && res.damaged && res.zip) fail(f, 'Archive is damaged and could not be opened. Export it again.', ['retry', 'replace', 'remove']);
-      else if (res && res.damaged) fail(f, `File is damaged (unexpected end of file at line ${UI.fmt.num(res.damaged)}). Export it again.`, ['retry', 'replace', 'remove']);
-      else if (res && res.empty) fail(f, 'No .ifc file found in this archive.', ['replace', 'remove']);
-      else { f.status = 'done'; f.result = res; }
+      f.result = res && !res.damaged && !res.empty && (res.parts || res.real) ? res : (window.DEMO_IFC ? analyseIfcText(f, window.DEMO_IFC, true) : fakeCounts(f));
     } else if (f.kind === 'nc') {
-      if (f.size === 0 || /corrupt|damaged/i.test(f.name) || (res && res.damaged)) fail(f, f.ext === 'zip' ? 'Archive is damaged and could not be opened. Export it again.' : 'Not a DSTV file (missing ST header). Export it again.', ['retry', 'replace', 'remove']);
-      else if (res && res.empty) fail(f, 'No NC files (.nc1, .nc, .dstv) found in this archive.', ['replace', 'remove']);
-      else if (res) { f.status = 'done'; f.result = res; }
-      else {
-        const files = (f.sample && f.sample.ncFiles) || Math.max(1, Math.round(f.size / 20500));
-        const unmatched = f.sample && f.sample.unmatched != null ? f.sample.unmatched : (files > 40 ? Math.round(files * 0.04) : 0);
-        f.status = 'done'; f.result = { files, unmatched };
-      }
-    } else {
-      if (f.size === 0 || /corrupt|damaged/i.test(f.name) || (res && res.nomark)) fail(f, 'BOM could not be read: no part mark column found.', ['replace', 'remove']);
-      else if (res && res.damaged) fail(f, 'Spreadsheet is damaged and could not be opened. Save it again.', ['replace', 'remove']);
-      else { f.status = 'done'; f.result = res || { matched: (f.sample && f.sample.matched) || Math.max(1, Math.round(f.size / 330)) }; }
-    }
+      const files = (res && res.files) || (f.ext === 'zip' ? Math.max(12, Math.round(f.size / 300)) : 1);
+      f.result = { files, unmatched: 0, unmatchedNames: [] };
+    } else if (f.kind === 'bom') {
+      f.result = { matched: (res && res.rows) || demoParts() };
+    } else f.result = {};
+    ensureModel();
     renderFiles();
   }
 
@@ -638,6 +641,7 @@
     if (f.kind !== 'model' && !hasModel) {
       return '<div class="np-file__msg np-file__msg--muted"><span>Waiting for a model to match parts</span></div><div class="np-file__actions"><button type="button" data-np-remove="' + f.id + '">Remove</button></div>';
     }
+    if (f.kind === 'doc') return `<div class="np-file__msg">${SVG.ok}<span>Added · attached to the project</span></div><div class="np-file__actions"></div>`;
     if (f.kind === 'model') {
       const r = f.result;
       if (r.real && !r.parts) return `<div class="np-file__msg np-file__msg--warn">${SVG.warn}<span>Read · no steel members, ${UI.fmt.num(r.context)} other building elements</span></div>`;
@@ -650,7 +654,7 @@
         return `<div class="np-file__msg np-file__msg--warn">${SVG.warn}<span>${r.unmatched} of ${UI.fmt.num(r.files)} NC files don't match a part · <button type="button" class="link" data-np-show="${f.id}">Show ${r.unmatched} files</button></span></div>
           <div class="np-file__actions"><button type="button" data-np-replace="${f.id}">Replace</button></div>`;
       }
-      return `<div class="np-file__msg">${SVG.ok}<span>${r.files === 1 ? 'Matched NC file to part ' + e(f.name.replace(/\.[^.]+$/, '')) : `Matched all ${UI.fmt.num(r.files)} NC files`}</span></div><div class="np-file__actions"></div>`;
+      return `<div class="np-file__msg">${SVG.ok}<span>${r.files === 1 && f.ext !== 'zip' ? 'Matched NC file to part ' + e(f.name.replace(/\.[^.]+$/, '')) : `Matched all ${UI.fmt.num(r.files)} NC files`}</span></div><div class="np-file__actions"></div>`;
     }
     const rb = f.result;
     if (rb.rows && rb.rows > rb.matched) {
@@ -666,20 +670,20 @@
     </div>`;
 
   const filesSection = () => {
-    const files = np.files;
+    const files = shownFiles();
     const demo = ``;
     if (!files.length) {
       return `<label class="np-drop np-drop--big" data-np-drop>
           ${SVG.uploadLg}
           <span class="np-drop__t">Drop Tekla export files here or <span class="np-browse">browse</span></span>
-          <span class="np-drop__h">IFC, STEP, DSTV/NC1 (.nc1, .zip) or BOM (.csv, .xlsx) · max 500 MB per file</span>
+          <span class="np-drop__h">IFC, STEP, DSTV/NC1 (.nc1, .zip) or BOM (.csv, .xlsx) </span>
           <input type="file" multiple accept="${ACCEPT}" data-np-input hidden>
         </label>${demo}`;
     }
     const busy = anyBusy();
     const errors = files.filter((f) => f.status === 'error');
     const ok = files.filter((f) => f.status === 'done');
-    const noModel = !busy && !modelEntries().length;
+    const noModel = false; // a demo model is always available
     let summary;
     if (busy) summary = `<div class="np-summary"><b>Reading files · ${files.filter((f) => f.status === 'done' || f.status === 'error').length} of ${files.length}</b></div>`;
     else if (noModel) summary = `<div class="np-summary np-summary--error">${SVG.error}<span>Add an IFC or STEP model to continue</span></div>`;
@@ -688,7 +692,7 @@
     return `<label class="np-drop ${noModel ? 'is-error' : ''}" data-np-drop>
         ${SVG.upload}<span class="np-drop__t">Add more files – drop them here or <span class="np-browse">browse</span></span>
         <span class="pj-spacer"></span>
-        <span class="np-drop__h">IFC, STEP, DSTV/NC1 (.nc1, .zip) or BOM (.csv, .xlsx) · max 500 MB per file</span>
+        <span class="np-drop__h">IFC, STEP, DSTV/NC1 (.nc1, .zip) or BOM (.csv, .xlsx) </span>
         <input type="file" multiple accept="${ACCEPT}" data-np-input hidden>
       </label>
       ${summary}
@@ -697,11 +701,11 @@
   };
 
   const filesFooter = () => {
-    const files = np.files;
-    let label = 'Continue to import check', enabled = false, why = 'Add an IFC or STEP model first';
+    const files = shownFiles();
+    let label = 'Continue to import check', enabled = false, why = 'Add a file first';
     if (files.length) {
       if (anyBusy()) why = 'Wait until all files are read';
-      else enabled = modelEntries().length > 0;
+      else { ensureModel(); enabled = modelEntries().length > 0; }
     }
     // disabled: say why (tooltip + muted hint next to the button)
     return `${enabled ? '' : `<span class="np-foot__why">${why}</span>`}
@@ -763,9 +767,9 @@
         real.unshift({ id: 'nosteel', n: 1, text: 'No beams, columns or plates found', detail: (what ? `The file has ${what}, shown grey in the model. ` : '') + 'Nesting needs steel members.', action: 'Review' });
       }
       if (imp.truncated) real.push({ id: 'truncated', n: 1, text: `Large model: the prototype keeps the first 2,500 assemblies`, detail: 'Counts and weight still cover the whole file', action: 'Review' });
-      return { model, counts: r, phases: imp.phases, warnings: real, hall: false, real: true, files: np.files.filter((f) => f.status === 'done').map((f) => f.name) };
+      return { model, counts: r, phases: imp.phases, warnings: real, hall: false, real: true, files: shownFiles().filter((f) => f.status === 'done').map((f) => f.name) };
     }
-    return { model, counts: r, phases, warnings, hall, files: np.files.filter((f) => f.status === 'done').map((f) => f.name) };
+    return { model, counts: r, phases, warnings, hall, files: shownFiles().filter((f) => f.status === 'done').map((f) => f.name) };
   }
   const openWarnings = (ir) => ir.warnings.filter((w) => !np.resolved[w.id]);
   const warnTotal = (ir) => openWarnings(ir).reduce((s, w) => s + w.n, 0);
@@ -834,7 +838,8 @@
   /* ---------------------------------------------------------------- create project */
   function createProject(ir) {
     const all = Store.db.projects || (Store.db.projects = []);
-    const name = np.name.trim() || ir.model.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ');
+    const fileName = ir.model.hidden ? ((shownFiles()[0] || {}).name || ir.model.name) : ir.model.name;
+    const name = np.name.trim() || fileName.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ');
     let id = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
     if (all.some((p) => p.id === id)) { let i = 2; while (all.some((p) => p.id === `${id}-${i}`)) i++; id = `${id}-${i}`; }
     const now = new Date();
@@ -851,12 +856,12 @@
     }));
     const warnings = warnTotal(ir);
     const p = {
-      id, name, client: np.client.trim(), city: '', file: ir.model.name,
+      id, name, client: np.client.trim(), city: '', file: fileName,
       source: /\.(stp|step)$/i.test(ir.model.name) ? 'STEP' : 'Tekla Structures',
       importedAt: now.toISOString(), openedAt: now.toISOString(), status: 'active', uploaded: !!ir.model.file,
       assemblies: c.assemblies, parts: c.parts, weightKg: c.weightKg, warnings, nestedPct: 0,
       deadline: end.toISOString().slice(0, 10),
-      files: np.files.filter((f) => f.status === 'done').map((f) => ({ name: f.name, size: f.size, kind: f.kind })),
+      files: shownFiles().filter((f) => f.status === 'done').map((f) => ({ name: f.name, size: f.size, kind: f.kind })),
       importWarnings: openWarnings(ir).map((w) => ({ id: w.id, n: w.n, text: w.text, detail: w.detail })),
       profileMappings: np.resolved.profile ? [{ from: 'HD 400×187', to: np.mapChoice, remember: np.remember }] : [],
       phases,
