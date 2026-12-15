@@ -736,6 +736,8 @@
           settings: { stock: g.stock, kerfMm: g.kerf, minRemnantMm: g.minRemnant, grouping: f.settings.grouping, goal: g.goal },
           goal: g.goal, estHours: Math.round(g.estHours * 100) / 100, changeovers: g.changeovers,
           partMarks: g.items.map((x) => x.it.mark),
+          // exact BOM keys (marks repeat across phases): 'phaseId|ASM' or 'phaseId|ASM/PART'
+          partKeys: g.items.map((x) => x.phaseId + '|' + (x.it === x.asm ? x.asm.mark : x.asm.mark + '/' + x.it.mark)),
         };
         db.nestingJobs.unshift(job);
         created.push(id);

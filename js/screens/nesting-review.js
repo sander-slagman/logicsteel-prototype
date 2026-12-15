@@ -1349,9 +1349,10 @@
       ? [['Cut contour', `${n(2 * (selPiece.w + selPiece.h))} mm`], ['Holes', `${info.holes.n} × Ø${info.holes.d}`], ['Mark', `${info.asm} / ${sel}`]]
       : [['Saw', '2 × 90°'], ['Drill', info.holes.n ? `${info.holes.n} × Ø${info.holes.d}` : '—'], ['Mark', `${info.asm} / ${sel}`]]) : [];
     const canvas = view === '3d'
-      ? `<div class="nr-canvas nr-canvas--3d"><div class="nr-seg nr-seg--sm nr-3d__presets">${['Iso', 'Top', 'Side'].map((v, k) => `<button type="button" class="${(q.cam || 'Iso') === v ? 'is-active' : ''}" data-pv-cam="${v}">${v}</button>`).join('')}</div>
-          <div class="nr-tools nr-tools--col"><button type="button" data-pv-tool="rotate" title="Rotate">${I.rotate()}</button><button type="button" data-pv-tool="move" title="Pan">${I.move()}</button><button type="button" data-pv-zoom="in" title="Zoom in">${I.plus(14)}</button><button type="button" data-pv-zoom="out" title="Zoom out">${I.minus()}</button><button type="button" data-pv-zoom="fit" title="Fit">${I.expand()}</button></div>
-          <div class="nr-3d nr-3d--${(q.cam || 'Iso').toLowerCase()}"><div class="nr-3d__stage" style="transform:scale(${state.zoom})"><img src="assets/nesting-review/bar-3d.png" alt="3D view of ${esc(l.id)}">${label3d(l)}</div></div></div>`
+      ? `<div class="nr-canvas nr-canvas--3d"><div class="nr-seg nr-seg--sm nr-3d__presets">${['Iso', 'Top', 'Side', 'End'].map((v) => `<button type="button" class="${(q.cam || 'Iso') === v ? 'is-active' : ''}" data-pv-cam="${v}">${v}</button>`).join('')}</div>
+          <div class="nr-tools nr-tools--col"><button type="button" class="${state.barPan ? '' : 'is-active'}" data-pv-tool="rotate" title="Drag to orbit" aria-pressed="${!state.barPan}">${I.rotate()}</button><button type="button" class="${state.barPan ? 'is-active' : ''}" data-pv-tool="move" title="Drag to pan" aria-pressed="${!!state.barPan}">${I.move()}</button><button type="button" data-pv-zoom="in" title="Zoom in">${I.plus(14)}</button><button type="button" data-pv-zoom="out" title="Zoom out">${I.minus()}</button><button type="button" data-pv-zoom="fit" title="Fit">${I.expand()}</button></div>
+          <div class="nr-bar3d" data-bar3d></div>
+          <div class="nr-bar3d__hint">Drag to orbit · Right-drag to pan · Scroll to zoom · Click a part to select it</div></div>`
       : `<div class="nr-canvas"><div class="nr-tools"><button type="button" data-pv-zoom="out" title="Zoom out">${I.minus()}</button><button type="button" data-pv-zoom="fit" title="Fit">${I.expand()}</button><button type="button" data-pv-zoom="in" title="Zoom in">${I.plus(14)}</button></div>
           <div class="nr-canvas__scroll"><div class="nr-canvas__inner" style="transform:scale(${state.zoom})">${isPlate ? plateSvg(job, l, sel) : barSvg(job, l, sel)}</div></div>
           ${isPlate ? `<div class="nr-legend nr-legend--pv"><span class="nr-legend__item"><i class="nr-sw nr-sw--white"></i>Part</span>${l.pieces.some((p) => p.pulled) ? `<span class="nr-legend__item"><i class="nr-sw nr-sw--pulled"></i>Phase ${pulledPhase(job).no} part · pulled forward</span>` : ''}<span class="nr-legend__item"><i class="nr-sw nr-sw--cut"></i>Cut path</span><span class="nr-legend__item"><i class="nr-sw nr-sw--rem"></i>Reusable remnant</span><span class="nr-legend__item"><i class="nr-sw nr-sw--scrap"></i>Scrap</span></div>` : ''}</div>`;
@@ -1536,7 +1537,7 @@
     }
 
     // preview overlay
-    let pvEl = null, onKey = null;
+    let pvEl = null, onKey = null, bar3d = null;
     if (previewSlug) {
       const l = lays.find((x) => x.slug === previewSlug);
       if (!l) { setTimeout(() => go(jobPath, true), 0); }
@@ -1545,10 +1546,23 @@
         holder.innerHTML = previewHtml(ctx, job, lays, l);
         pvEl = holder.firstElementChild;
         document.body.appendChild(pvEl);
+        const host3d = pvEl.querySelector('[data-bar3d]');
+        if (host3d && window.Viewer3D && Viewer3D.bar) {
+          const sel = new URLSearchParams(location.hash.split('?')[1] || '').get('sel') || (l.pieces[0] && l.pieces[0].mark);
+          const segs = l.pieces.map((p) => ({ x0: p.x, x1: p.x + p.lengthMm, kind: 'part', mark: p.mark, label: `${p.mark} · ${n(p.lengthMm)} · Ph ${p.phase}`,
+            color: p.pulled ? '#a9c8e8' : '#c9ced4', textColor: p.pulled ? '#00549b' : '#333' }));
+          if (l.restMm > 0) segs.push({ x0: l.restStart + (l.pieces.length ? KERF : 0), x1: l.stockMm, kind: 'rest', label: `${l.remnant ? 'Remnant' : 'Scrap'} ${n(l.restMm)}`, color: l.remnant ? '#e4e7ea' : '#efe6d8' });
+          const cuts = l.pieces.map((p) => p.x + p.lengthMm + KERF / 2);
+          state.barCam = state.barCam && state.barCam.slug === l.slug ? state.barCam : { slug: l.slug };
+          if (q.cam && !state.barCam.yaw) Object.assign(state.barCam, Viewer3D.BAR_PRESETS[q.cam.toLowerCase()] || {}, { zoom: 1, panX: 0, panY: 0 });
+          bar3d = Viewer3D.bar(host3d, { stockMm: l.stockMm, profile: profileDims(l.profile), segments: segs, cuts, selected: sel, camera: state.barCam, panMode: !!state.barPan,
+            onPick: (mark) => { if (mark && mark !== sel) { state.keep = true; Router.setQuery({ sel: mark }); } } });
+        }
         const close = () => go(jobPath + (q.part ? '?part=' + encodeURIComponent(q.part) : ''), true);
         pvEl.addEventListener('click', (e) => {
           if (e.target === pvEl || e.target.closest('[data-pv-close]')) return close();
           const z = e.target.closest('[data-pv-zoom]');
+          if (z && bar3d) { const d = z.dataset.pvZoom; if (d === 'fit') bar3d.fit(); else bar3d.zoomBy(d === 'in' ? 1.4 : 1 / 1.4); return; }
           if (z) {
             state.zoom = z.dataset.pvZoom === 'in' ? Math.min(3, state.zoom * 1.25) : z.dataset.pvZoom === 'out' ? Math.max(0.5, state.zoom / 1.25) : 1;
             const inner = pvEl.querySelector('.nr-canvas__inner, .nr-3d__stage');
@@ -1556,9 +1570,17 @@
             return;
           }
           const cam = e.target.closest('[data-pv-cam]');
+          if (cam && bar3d) {
+            pvEl.querySelectorAll('[data-pv-cam]').forEach((b) => b.classList.toggle('is-active', b === cam));
+            state.barCamName = cam.dataset.pvCam; return bar3d.view(cam.dataset.pvCam.toLowerCase());
+          }
           if (cam) { state.keep = true; return Router.setQuery({ cam: cam.dataset.pvCam === 'Iso' ? null : cam.dataset.pvCam }); }
           const tool = e.target.closest('[data-pv-tool]');
-          if (tool) { tool.classList.toggle('is-active'); return UI.toast(tool.dataset.pvTool === 'rotate' ? 'Drag to orbit (static preview in this prototype)' : 'Drag to pan (static preview in this prototype)'); }
+          if (tool && bar3d) {
+            state.barPan = tool.dataset.pvTool === 'move'; bar3d.update({ panMode: state.barPan });
+            pvEl.querySelectorAll('[data-pv-tool]').forEach((b) => { const on = (b.dataset.pvTool === 'move') === state.barPan; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); });
+            return undefined;
+          }
           const lk = e.target.closest('[data-pv-lock]');
           if (lk) {
             const id = lk.dataset.pvLock;
@@ -1573,7 +1595,7 @@
         });
         onKey = (e) => {
           if (e.key === 'Escape') close();
-          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('.v3d-canvas')) {
             const a = pvEl.querySelectorAll('.nr-pager .nr-pager__btn')[e.key === 'ArrowLeft' ? 0 : 1];
             if (a) location.hash = a.getAttribute('href').slice(1);
           }
@@ -1584,6 +1606,7 @@
 
     return () => {
       handlers.forEach(([t, type, h]) => t.removeEventListener(type, h));
+      if (bar3d) bar3d.destroy();
       if (pvEl) { pvEl.remove(); state.pvClosedAt = Date.now(); } else state.zoom = 1;
       if (onKey) document.removeEventListener('keydown', onKey);
       UI.$$('.nr-menu').forEach((m) => m.remove());

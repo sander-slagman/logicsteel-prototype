@@ -51,6 +51,30 @@ window.Data = window.Data || {};
   };
   Data.jobs = (projectId) => (Store.db.nestingJobs || []).filter((j) => j.projectId === projectId);
   Data.job = (id) => (Store.db.nestingJobs || []).find((j) => j.id === id);
+
+  /**
+   * Nesting jobs created in the app (they carry partKeys / partMarks) → which BOM rows they contain.
+   * Data.nestRef(pid, phaseId, asmMark, partMark?) → { jobId, status, kind } | null. Newest job wins; a job that took the
+   * whole assembly covers its parts too. Seeded rows keep their own nest info when no app-created job covers them.
+   */
+  const nestIdx = {};
+  Data.nestRef = function (pid, phaseId, asm, part) {
+    const jobs = Data.jobs(pid).filter((j) => Array.isArray(j.partKeys) || Array.isArray(j.partMarks));
+    const sig = jobs.map((j) => j.id + ':' + j.status + ':' + (j.partKeys || j.partMarks).length).join(',');
+    let ix = nestIdx[pid];
+    if (!ix || ix.sig !== sig) {
+      const map = new Map();
+      jobs.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).forEach((j) => {
+        const ref = { jobId: j.id, status: j.status, kind: j.kind };
+        const put = (k) => { if (!map.has(k)) map.set(k, ref); };
+        if (Array.isArray(j.partKeys)) j.partKeys.forEach(put);
+        else (j.phaseIds || []).forEach((ph) => j.partMarks.forEach((m) => put(ph + '|~' + m))); // older jobs: marks only
+      });
+      ix = nestIdx[pid] = { sig, map };
+    }
+    const m = ix.map;
+    return (part && (m.get(phaseId + '|' + asm + '/' + part) || m.get(phaseId + '|~' + part))) || m.get(phaseId + '|' + asm) || m.get(phaseId + '|~' + asm) || null;
+  };
   Data.machine = (id) => (Store.db.machines || []).find((m) => m.id === id);
   Data.nextJobId = () => {
     const n = Math.max(0, ...(Store.db.nestingJobs || []).map((j) => +j.id.replace(/\D/g, '') || 0)) + 1;

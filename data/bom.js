@@ -54,7 +54,8 @@ window.Data = window.Data || {};
     const seeded = ((Store.db.bom || {})[projectId] || []).filter((a) => a.phaseId === phaseId);
     if (seeded.length) return seeded;
     // a project read from a file shows only what the file had: no filler rows
-    if (((Store.db.bom || {})[projectId] || []).length || (Store.db.geometry || {})[projectId]) return [];
+    const proj = Store.project(projectId);
+    if ((proj && proj.uploaded) || (Store.db.geometry || {})[projectId]) return [];
     const r = rng(projectId + phaseId);
     const phases = (Store.project(projectId) || { phases: [] }).phases;
     const idx = phases.findIndex((p) => p.id === phaseId);

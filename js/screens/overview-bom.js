@@ -148,7 +148,16 @@
 
   /** Parts of an assembly: seeded parts or generated (main member + end plates) */
   const partCache = {};
+  /** Parts with the nesting status of app-created jobs overlaid (Data.nestRef) */
   function partsOf(pid, a) {
+    const list = rawParts(pid, a);
+    if (!Data.nestRef || !a.phaseId) return list;
+    return list.map((x) => {
+      const r = Data.nestRef(pid, a.phaseId, a.mark, x.mark);
+      return r ? Object.assign({}, x, { nest: { jobId: r.jobId, slot: null, kind: r.kind, status: r.status } }) : x;
+    });
+  }
+  function rawParts(pid, a) {
     if (a.parts && a.parts.length) return a.parts;
     const key = pid + '|' + a.mark + '|' + a.profile;
     if (partCache[key]) return partCache[key];
@@ -172,6 +181,8 @@
 
   /** Nesting reference shown for an assembly row */
   function asmNest(pid, a) {
+    const own = Data.nestRef && a.phaseId && (Data.nestRef(pid, a.phaseId, a.mark) || partsOf(pid, a).map((x) => Data.nestRef(pid, a.phaseId, a.mark, x.mark)).find(Boolean));
+    if (own) return { jobId: own.jobId, status: jobStatus(own.jobId, own.status) };
     if (a.nestJob) return { jobId: a.nestJob, status: jobStatus(a.nestJob, a.nestStatus) };
     const main = (a.parts || []).find((x) => x.nest);
     return main ? { jobId: main.nest.jobId, status: jobStatus(main.nest.jobId, main.nest.status) } : null;
@@ -408,7 +419,7 @@
       const focus = phs.find((ph) => ph.status === 'in-progress') || phs.find((ph) => ph.status !== 'complete') || phs[0];
       const st = {
         expanded: new Set(focus ? [focus.id] : []), expandedAsm: new Set(), checked: new Set(), showAll: new Set(),
-        mode: 'assemblies', groupBy: 'phase', search: '', warnings: false, notNested: false, colorMode: 'focus',
+        mode: 'assemblies', groupBy: 'phase', search: '', warnings: false, notNested: false, profiles: new Set(), colorMode: 'focus',
         // below 1600 px the docked 3D pane leaves the table too narrow: start with it hidden ("Show 3D" brings it back)
         panelHidden: window.innerWidth < 1600,
       };
@@ -422,9 +433,25 @@
   const hasWarn = (pid, a) => (a.warnings && a.warnings.length) || partsOf(pid, a).some((x) => x.warnings && x.warnings.length);
 
   /** Visible assemblies of a phase after filters, with which parts match */
+  /** Profile filter: a part matches on its own profile; an assembly when its main profile or any of its parts does */
+  const partOk = (st, x) => !st.profiles || !st.profiles.size || st.profiles.has(x.profile);
+  const asmOk = (pid, st, a) => !st.profiles || !st.profiles.size || st.profiles.has(a.profile) || partsOf(pid, a).some((x) => st.profiles.has(x.profile));
+  const isFiltering = (st) => !!(st.search.trim() || st.warnings || st.notNested || (st.profiles && st.profiles.size));
+  /** Every profile in the project's BOM with the number of parts using it (parts count, assemblies as fallback) */
+  function profileCounts(pid, phs) {
+    const m = new Map();
+    phs.forEach((ph) => rowsFor(pid, ph, true).forEach((a) => {
+      const parts = partsOf(pid, a);
+      if (parts.length) parts.forEach((x) => x.profile && m.set(x.profile, (m.get(x.profile) || 0) + (x.qty || 1) * (a.qty || 1)));
+      else if (a.profile) m.set(a.profile, (m.get(a.profile) || 0) + (a.qty || 1));
+    }));
+    return Array.from(m.entries()).sort((x, y) => y[1] - x[1] || String(x[0]).localeCompare(String(y[0])));
+  }
+
   function filteredRows(pid, ph, st) {
     const q = st.search.trim().toLowerCase();
     return rowsFor(pid, ph, st.showAll.has(ph.id)).filter((a) => {
+      if (!asmOk(pid, st, a)) return false;
       if (st.warnings && !hasWarn(pid, a)) return false;
       if (st.notNested && asmNest(pid, a)) return false;
       if (!q) return true;
@@ -461,22 +488,37 @@
       <span class="c-mark"><span class="ob-indent"></span>${e(x.mark)}${warn ? `<span class="ob-wi" title="${e(x.warnings.join(' · '))}">${img('warning-sm.svg', 13)}</span>` : ''}</span>
       <span class="c-name">${e(x.name)}${flat ? `<small class="ob-muted"> · in ${e(a.mark)}</small>` : ''}</span><span class="c-prof">${e(x.profile)}</span><span class="c-mat">${e(x.material)}</span>
       <span class="c-r c-len">${num(x.lengthMm)}</span><span class="c-r">${x.qty}</span><span class="c-r">${kg1(x.weightKg)}</span>
-      <span class="c-nest">${nestChip(pid, ref, ref ? `${ref.jobId} · ${x.nest.slot}` : '')}</span>
+      <span class="c-nest">${nestChip(pid, ref, ref ? `${ref.jobId}${x.nest.slot ? ' · ' + x.nest.slot : ''}` : '')}</span>
       <span class="c-act"><a class="ob-ib" href="#/p/${pid}/model?sel=${encodeURIComponent(a.mark)}" title="View in model" data-stop>${img('cube.svg', 16)}</a><button class="ob-ib" data-kebab="${e(x.mark)}" title="More">${img('kebab.svg', 16)}</button></span>
     </div>`;
+  }
+
+  /** Every checkable key of a phase (whole phase, also rows not loaded yet), respecting filters and the assemblies/parts mode */
+  function phaseKeys(pid, ph, st) {
+    const q = st.search.trim().toLowerCase();
+    const all = { ...st, showAll: new Set([...st.showAll, ph.id]) };
+    const out = [];
+    filteredRows(pid, ph, all).forEach((a) => {
+      if (st.mode === 'parts') partsOf(pid, a).filter((x) => partOk(st, x) && (!q || matchesSearch(q, x) || matchesSearch(q, a))).forEach((x) => out.push(chkKey(ph, a, x)));
+      else out.push(chkKey(ph, a));
+    });
+    return out;
   }
 
   function phaseHead(pid, ph, st, shownCount) {
     const open = st.expanded.has(ph.id) || !!st.search.trim();
     const jobs = phaseJobs(pid, ph.id);
+    const keys = phaseKeys(pid, ph, st);
+    const n = keys.filter((k) => st.checked.has(k)).length;
     return `<div class="ob-row ob-row--phase${open ? ' is-open' : ''}" data-toggle-phase="${ph.id}" style="--ph:${ph.color}">
+      <span class="c-chk" data-stop><input type="checkbox" class="ob-cb" data-check-phase="${ph.id}" ${keys.length && n === keys.length ? 'checked' : ''} data-partial="${n > 0 && n < keys.length ? 1 : ''}" ${keys.length ? '' : 'disabled'} aria-label="Select all ${st.mode === 'parts' ? 'parts' : 'assemblies'} in phase ${ph.no} · ${e(ph.name)}"></span>
       <button class="ob-tog${open ? ' is-open' : ''}" aria-label="${open ? 'Collapse' : 'Expand'} phase">${img('chevron-down.svg', 13.33)}</button>
       ${badgeNo(ph)}<b class="ob-phname">${e(ph.name)}</b>
       <span class="ob-meta ob-meta--due" title="Due date">${img('calendar-sm.svg', 11.67)}${dmy(ph.due)}</span>
       <span class="ob-meta">${num(ph.assemblies)} asm · ${num(ph.parts)} parts</span>
       <span class="ob-mini"><span class="ob-bar ob-bar--40"><span style="width:${ph.nestedPct}%"></span></span>${ph.nestedPct}% nested</span>
       ${warnBadge(ph.warnings)}
-      ${st.search.trim() || st.warnings || st.notNested ? `<span class="ob-meta">${shownCount} match${shownCount === 1 ? '' : 'es'}</span>` : ''}
+      ${isFiltering(st) ? `<span class="ob-meta">${shownCount} match${shownCount === 1 ? '' : 'es'}</span>` : ''}
       <span class="ob-sp"></span>
       ${jobs.length ? `<a class="ob-hlink" href="#/p/${pid}/nesting" data-stop>Nesting jobs (${jobs.length}) ${arrow(12.5)}</a>`
         : `<a class="ob-hlink" href="#/p/${pid}/nesting/select?phase=${ph.id}" data-stop>Nest this phase ${arrow(12.5)}</a>`}
@@ -489,7 +531,7 @@
     if (st.groupBy === 'phase') {
       phs.forEach((ph) => {
         const rows = filteredRows(pid, ph, st);
-        const filtering = q || st.warnings || st.notNested;
+        const filtering = isFiltering(st);
         if (filtering && !rows.length) return;
         html += phaseHead(pid, ph, st, rows.length);
         if (!(st.expanded.has(ph.id) || q)) return;
@@ -522,7 +564,7 @@
     return rows.map((a) => (st.mode === 'parts' ? partsFlat(pid, a, st, sel, q, ph) : asmRow(pid, a, ph, st, sel))).join('');
   }
   function partsFlat(pid, a, st, sel, q, ph) {
-    return partsOf(pid, a).filter((x) => !q || matchesSearch(q, x) || matchesSearch(q, a)).map((x) => partRow(pid, x, sel, a, true, ph)).join('');
+    return partsOf(pid, a).filter((x) => partOk(st, x) && (!q || matchesSearch(q, x) || matchesSearch(q, a))).map((x) => partRow(pid, x, sel, a, true, ph)).join('');
   }
 
   /** Floating bar shown while rows are checked: what is selected + "Create nesting job" (replaces the separate selection screen) */
@@ -553,7 +595,7 @@
     phs.forEach((ph) => {
       if (st.groupBy === 'phase' && !(st.expanded.has(ph.id) || q)) return;
       filteredRows(pid, ph, st).forEach((a) => {
-        if (st.mode === 'parts') partsOf(pid, a).filter((x) => !q || matchesSearch(q, x) || matchesSearch(q, a)).forEach((x) => out.push(chkKey(ph, a, x)));
+        if (st.mode === 'parts') partsOf(pid, a).filter((x) => partOk(st, x) && (!q || matchesSearch(q, x) || matchesSearch(q, a))).forEach((x) => out.push(chkKey(ph, a, x)));
         else out.push(chkKey(ph, a));
       });
     });
@@ -641,9 +683,9 @@
       } else if (job) {
         const fill = Math.round((job.efficiency || 0.8) * 100);
         bar = `<div class="ob-barlayout ob-barlayout--generic"><span class="ob-piece is-me" style="width:${Math.round(464 * 0.35)}px">${e(x.mark)}</span><span class="ob-kerf"></span><span class="ob-piece" style="width:${Math.round(464 * (fill / 100 - 0.36))}px">other parts</span><span class="ob-scrap"></span></div>
-          <p class="ob-cap">${e(x.nest.slot)} · ${job.stockCount} ${job.kind === 'plate' ? 'plates' : 'bars'} in job · ${fill}% material use</p>`;
+          <p class="ob-cap">${x.nest.slot ? e(x.nest.slot) + ' · ' : ''}${job.stockCount} ${job.kind === 'plate' ? 'plates' : 'bars'} in job · ${fill}% material use</p>`;
       }
-      nesting = `<div class="ob-nestline"><a class="ob-link ob-link--13m" href="#/p/${pid}/nesting/${e(x.nest.jobId)}">Nested in ${e(x.nest.jobId)} · ${e(x.nest.slot)} ${arrow(13.33)}</a>${pill(status)}</div>${bar}`;
+      nesting = `<div class="ob-nestline"><a class="ob-link ob-link--13m" href="#/p/${pid}/nesting/${e(x.nest.jobId)}">Nested in ${e(x.nest.jobId)}${x.nest.slot ? ' · ' + e(x.nest.slot) : ''} ${arrow(13.33)}</a>${pill(status)}</div>${bar}`;
     }
     return `<div class="ob-detail">${locator(pid, a.mark, a.mark)}
       <section class="ob-dbody">${tabs('part', x.mark, a.mark)}
@@ -695,7 +737,7 @@
               <span class="ob-prt__txt"><span class="ob-prt__row"><a class="ob-link ob-link--13m" href="#" data-goto-sel="${e(x.mark)}">${e(x.mark)} ${arrow(13.33)}</a><span class="ob-muted12">×${x.qty}</span>
                 ${x.warnings && x.warnings.length ? img('warning-xs.svg', 12) : ''}</span>
                 <span class="ob-muted12">${e(x.name)} · ${e(x.profile)} × ${num(x.lengthMm)}</span></span>
-              <span class="ob-prt__nest">${x.nest ? `<a href="#/p/${pid}/nesting/${e(x.nest.jobId)}">${e(x.nest.jobId)} · ${e(x.nest.slot)}</a>${pill(st)}` : '<span class="ob-muted12">Not nested</span>'}</span></div>`;
+              <span class="ob-prt__nest">${x.nest ? `<a href="#/p/${pid}/nesting/${e(x.nest.jobId)}">${e(x.nest.jobId)}${x.nest.slot ? ' · ' + e(x.nest.slot) : ''}</a>${pill(st)}` : '<span class="ob-muted12">Not nested</span>'}</span></div>`;
           }).join('')}</div>
         <div class="ob-dfoot"><a class="ob-link ob-link--13" href="#/p/${pid}/model?sel=${encodeURIComponent(a.mark)}">Show in model ${arrow(13.33)}</a>
           <a class="ob-link ob-link--13" href="#/p/${pid}/bom?phase=${ph.id}">Phase ${ph.no} · ${e(ph.name)} ${arrow(13.33)}</a>
@@ -741,6 +783,7 @@
       <div class="ob-toolbar">
         <label class="ob-search">${img('search.svg', 18)}<input type="search" placeholder="Search mark or profile" value="${e(st.search)}" data-search aria-label="Search mark or profile"></label>
         <button class="ob-tbtn ob-tbtn--icon${st.notNested ? ' is-on' : ''}" data-filter title="Filters">${img('filter.svg', 18)}</button>
+        <button class="ob-tbtn${st.profiles.size ? ' is-on' : ''}" data-profile-filter aria-haspopup="true"><span class="ob-muted13">Profile</span><b data-pf-label>${st.profiles.size ? (st.profiles.size === 1 ? e(Array.from(st.profiles)[0]) : st.profiles.size + ' selected') : 'All'}</b>${img('chevron-down-sm.svg', 13.33)}</button>
         <button class="ob-tbtn" data-groupby><span class="ob-muted13">Group by</span><b>${gbLabel}</b>${img('chevron-down-sm.svg', 13.33)}</button>
         <div class="ob-seg" data-mode><button data-m="assemblies" class="${st.mode === 'assemblies' ? 'is-active' : ''}">Assemblies</button><button data-m="parts" class="${st.mode === 'parts' ? 'is-active' : ''}">Parts</button></div>
         <label class="ob-check"><input type="checkbox" data-warnings ${st.warnings ? 'checked' : ''}><span>Only with warnings</span></label>
@@ -766,11 +809,17 @@
         const allBox = root.querySelector('[data-check-all]');
         const nestBar = root.querySelector('[data-nestbar]');
         const refresh = () => { tbody.innerHTML = tableBody(pid, p, phs, st, sel); sync(); };
+        const phaseBoxes = () => tbody.querySelectorAll('[data-check-phase]').forEach((cb) => {
+          const ph = phs.find((x) => x.id === cb.dataset.checkPhase); if (!ph) return;
+          const keys = phaseKeys(pid, ph, st), n = keys.filter((k) => st.checked.has(k)).length;
+          cb.checked = keys.length > 0 && n === keys.length; cb.indeterminate = n > 0 && n < keys.length;
+        });
         const sync = () => {
           const vis = visibleMarks(pid, phs, st);
           const n = vis.filter((m) => st.checked.has(m)).length;
           allBox.checked = vis.length > 0 && n === vis.length;
           allBox.indeterminate = n > 0 && n < vis.length;
+          phaseBoxes();
           const checked = st.checked.size;
           summary.innerHTML = `<span>Phases <b>${t.phases}</b></span><span>Assemblies <b>${num(t.assemblies)}</b></span><span>Parts <b>${num(t.parts)}</b></span>
             <span>Nested <b>${num(t.nested)} (${t.nestedPct}%)</b></span><span>Total weight <b>${UI.fmt.tonnes(t.weightKg)}</b></span><span class="ob-sp"></span>
@@ -799,20 +848,63 @@
           items: [{ label: 'Phase', value: 'phase', active: st.groupBy === 'phase' }, { label: 'Profile', value: 'profile', active: st.groupBy === 'profile' }, { label: 'None', value: 'none', active: st.groupBy === 'none' }],
           width: 180, onPick: (it) => { st.groupBy = it.value; b.querySelector('b').textContent = it.label; refresh(); },
         }));
+        // profile filter: popover with a checkbox per profile (multi-select, applies live)
+        const pfBtn = root.querySelector('[data-profile-filter]');
+        const pfLabel = () => {
+          const lb = pfBtn.querySelector('[data-pf-label]');
+          lb.textContent = st.profiles.size ? (st.profiles.size === 1 ? Array.from(st.profiles)[0] : st.profiles.size + ' selected') : 'All';
+          pfBtn.classList.toggle('is-on', !!st.profiles.size);
+        };
+        let pfPop = null;
+        const pfClose = () => { if (!pfPop) return; pfPop.remove(); pfPop = null; pfBtn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', pfOutside, true); document.removeEventListener('keydown', pfKey, true); };
+        const pfOutside = (ev) => { if (pfPop && !pfPop.contains(ev.target) && !pfBtn.contains(ev.target)) pfClose(); };
+        const pfKey = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); pfClose(); pfBtn.focus(); } };
+        const pfRender = () => {
+          const list = profileCounts(pid, phs), fq = (pfPop.dataset.q || '').toLowerCase();
+          pfPop.querySelector('[data-pf-list]').innerHTML = list.filter(([pr]) => !fq || String(pr).toLowerCase().includes(fq)).map(([pr, nn]) => `<label class="ob-pf__row"><input type="checkbox" class="ob-cb" data-pf="${e(pr)}" ${st.profiles.has(pr) ? 'checked' : ''}><span>${e(pr)}</span><small>${num(nn)}</small></label>`).join('') || '<div class="ob-pf__empty">No profile matches</div>';
+          pfPop.querySelector('[data-pf-clear]').disabled = !st.profiles.size;
+        };
+        pfBtn.addEventListener('click', () => {
+          if (pfPop) return pfClose();
+          closeMenu();
+          pfPop = document.createElement('div');
+          pfPop.className = 'ob-menu ob-pf'; pfPop.setAttribute('role', 'dialog'); pfPop.setAttribute('aria-label', 'Filter by profile');
+          pfPop.innerHTML = `<div class="ob-menu__title">Filter by profile</div><input type="search" class="ob-pf__q" placeholder="Find profile" aria-label="Find profile">
+            <div class="ob-pf__list" data-pf-list></div><div class="ob-pf__foot"><button type="button" class="ob-link" data-pf-clear>Clear</button><button type="button" class="btn btn--secondary btn--sm" data-pf-done>Done</button></div>`;
+          document.body.appendChild(pfPop);
+          const r = pfBtn.getBoundingClientRect();
+          pfPop.style.top = r.bottom + 6 + window.scrollY + 'px'; pfPop.style.left = Math.min(r.left, window.innerWidth - 268) + window.scrollX + 'px';
+          pfRender();
+          pfPop.querySelector('.ob-pf__q').addEventListener('input', (ev) => { pfPop.dataset.q = ev.target.value; pfRender(); });
+          pfPop.addEventListener('change', (ev) => {
+            const cb = ev.target.closest('[data-pf]'); if (!cb) return;
+            cb.checked ? st.profiles.add(cb.dataset.pf) : st.profiles.delete(cb.dataset.pf);
+            // expand matching phases so the result is visible
+            if (st.profiles.size) phs.forEach((ph) => { if (filteredRows(pid, ph, st).length) st.expanded.add(ph.id); });
+            pfLabel(); pfRender(); refresh();
+          });
+          pfPop.addEventListener('click', (ev) => {
+            if (ev.target.closest('[data-pf-clear]')) { st.profiles.clear(); pfLabel(); pfRender(); refresh(); }
+            if (ev.target.closest('[data-pf-done]')) { pfClose(); pfBtn.focus(); }
+          });
+          pfBtn.setAttribute('aria-expanded', 'true');
+          document.addEventListener('mousedown', pfOutside, true); document.addEventListener('keydown', pfKey, true);
+          pfPop.querySelector('.ob-pf__q').focus();
+        });
         UI.on(root, 'click', '[data-filter]', (ev, b) => menu(b, {
           title: 'Filter rows', width: 220,
           items: [{ label: (st.warnings ? '✓ ' : '') + 'Only with warnings', value: 'w' }, { label: (st.notNested ? '✓ ' : '') + 'Only not nested', value: 'n' }, { sep: true }, { label: 'Clear filters', value: 'c' }],
           onPick: (it) => {
             if (it.value === 'w') st.warnings = !st.warnings;
             if (it.value === 'n') st.notNested = !st.notNested;
-            if (it.value === 'c') { st.warnings = false; st.notNested = false; st.search = ''; root.querySelector('[data-search]').value = ''; }
+            if (it.value === 'c') { st.warnings = false; st.notNested = false; st.profiles.clear(); st.search = ''; root.querySelector('[data-search]').value = ''; pfLabel(); }
             root.querySelector('[data-warnings]').checked = st.warnings;
             b.classList.toggle('is-on', st.notNested);
             refresh();
           },
         }));
         UI.on(root, 'click', '[data-clear-filters]', () => {
-          st.warnings = false; st.notNested = false; st.search = '';
+          st.warnings = false; st.notNested = false; st.profiles.clear(); st.search = ''; pfLabel();
           root.querySelector('[data-search]').value = ''; root.querySelector('[data-warnings]').checked = false; refresh();
         });
 
@@ -845,6 +937,13 @@
           sync();
         });
         UI.on(root, 'click', '[data-check]', (ev) => ev.stopPropagation());
+        UI.on(root, 'change', '[data-check-phase]', (ev, cb) => {
+          const ph = phs.find((x) => x.id === cb.dataset.checkPhase); if (!ph) return;
+          const keys = phaseKeys(pid, ph, st);
+          keys.forEach((k) => (cb.checked ? st.checked.add(k) : st.checked.delete(k)));
+          if (cb.checked) { st.showAll.add(ph.id); }
+          refresh();
+        });
         allBox.addEventListener('change', () => {
           const vis = visibleMarks(pid, phs, st);
           vis.forEach((m) => (allBox.checked ? st.checked.add(m) : st.checked.delete(m)));
@@ -919,7 +1018,7 @@
           }
         };
         document.addEventListener('keydown', keys);
-        return () => { document.removeEventListener('keydown', keys); closeMenu(); };
+        return () => { document.removeEventListener('keydown', keys); closeMenu(); pfClose(); };
       },
     };
   }

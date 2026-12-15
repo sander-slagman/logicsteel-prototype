@@ -75,7 +75,57 @@
     };
   };
 
-  Data.geometry = (pid) => (Store.db.geometry || {})[pid] || null;
+  /* Demo projects (seeded, not uploaded) also show the embedded demo IFC (data/demo-model.js): its members are relabelled
+     with the project's own BOM assemblies (same type prefix, phases split along the hall's length) so 3D ↔ BOM stay linked. */
+  let demoGeo = null;
+  const demoCache = {};
+  function demoBase() {
+    if (demoGeo !== null) return demoGeo;
+    demoGeo = false;
+    try { if (typeof window.DEMO_IFC === 'string' && window.IFC) demoGeo = Data.fromIFC(IFC.parse(window.DEMO_IFC)).geometry || false; } catch (e) { console.warn('demo model', e); }
+    return demoGeo;
+  }
+  const prefixOf = (mark) => String(mark || '').toUpperCase().replace(/[-_ ]?\d.*$/, '');
+  function demoGeometry(pid, p) {
+    const base = demoBase();
+    if (!base || !p.phases || !p.phases.length) return null;
+    const key = p.phases.map((x) => x.id).join(',') + '|' + ((Store.db.bom || {})[pid] || []).length;
+    if (demoCache[pid] && demoCache[pid].key === key) return demoCache[pid].geo;
+    // one instance per member, ordered along the hall's longest axis
+    const inst = [];
+    base.groups.forEach((g) => g.segs.forEach((sg) => inst.push({ pre: prefixOf(g.mark), seg: sg, pos: [(sg[0] + sg[3]) / 2, (sg[1] + sg[4]) / 2] })));
+    const span = [0, 1].map((k) => Math.max(...inst.map((i) => i.pos[k])) - Math.min(...inst.map((i) => i.pos[k])));
+    const ax = span[0] >= span[1] ? 0 : 1, lo = Math.min(...inst.map((i) => i.pos[ax])), len = span[ax] || 1;
+    const nPh = p.phases.length;
+    const byPhase = p.phases.map(() => []);
+    inst.forEach((i) => byPhase[Math.min(nPh - 1, Math.floor(((i.pos[ax] - lo) / len) * nPh))].push(i));
+    const groups = new Map();
+    p.phases.forEach((ph, k) => {
+      const rows = (Data.assemblies && Data.assemblies(pid, ph.id)) || [];
+      if (!rows.length) return;
+      const pools = {}; rows.forEach((r) => (pools[prefixOf(r.mark)] = pools[prefixOf(r.mark)] || []).push(r));
+      const used = new Set(), turn = {};
+      let rr = 0;
+      byPhase[k].forEach((i) => {
+        const pool = pools[i.pre] || (i.pre === 'B' && (pools.R || pools.RF)) || (i.pre === 'BR' && (pools.WR || pools.BR)) || null;
+        // first give every row of the pool one member, then cycle; unknown types take rows nobody has yet
+        let row = pool ? (pool.find((r) => !used.has(r.mark)) || pool[(turn[i.pre] = ((turn[i.pre] || 0) + 1)) % pool.length]) : (rows.find((r) => !used.has(r.mark)) || rows[rr++ % rows.length]);
+        used.add(row.mark);
+        const gk = ph.id + ':' + row.mark;
+        if (!groups.has(gk)) groups.set(gk, { mark: row.mark, phaseId: ph.id, segs: [] });
+        groups.get(gk).segs.push(i.seg);
+      });
+    });
+    const geo = { unit: base.unit, groups: Array.from(groups.values()), context: [], demo: true };
+    demoCache[pid] = { key, geo };
+    return geo;
+  }
+  Data.geometry = (pid) => {
+    const own = (Store.db.geometry || {})[pid];
+    if (own) return own;
+    const p = Store.project && Store.project(pid);
+    return p && !p.uploaded ? demoGeometry(pid, p) : null;
+  };
 
   /** Wireframe SVG for a stored project model. opts: { width, height, mode: 'phase'|'grey', selected, highlight: [marks or 'phaseId:mark'], hidden: [phaseIds] } */
   /** 12 edges per context box (walls, slabs, ducts…) in mm, for drawing them grey behind the steel */

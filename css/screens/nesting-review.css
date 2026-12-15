@@ -479,3 +479,9 @@
 @media (max-width: 1600px) {
   .nr-table th, .nr-table td { padding-left: 8px; padding-right: 8px; }
 }
+
+/* interactive 3D bar (Viewer3D.bar) */
+.nr-canvas--3d { position: relative; }
+.nr-bar3d { position: absolute; inset: 0; }
+.nr-bar3d__hint { position: absolute; right: 16px; bottom: 12px; font-size: 12px; color: #6b727b; background: rgba(255,255,255,.85); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+.nr-canvas--3d .nr-3d__presets, .nr-canvas--3d .nr-tools { z-index: 2; }

@@ -464,28 +464,34 @@
   }
 
   /** Model files: .ifc parsed for real, .ifczip unzipped then parsed, .stp/.step checked and its product tree counted */
+  /* POC demo: whatever model is uploaded, the project is built from the embedded demo hall
+     (samples/Demo_Hall_Large.ifc → data/demo-model.js). Damaged-file checks still run on the real upload. */
+  const DEMO_MODEL = () => (typeof window.DEMO_IFC === 'string' ? window.DEMO_IFC : null);
+  const demoOr = (f, fallback) => (DEMO_MODEL() ? analyseIfcText(f, DEMO_MODEL(), true) : fallback());
+
   async function analyseModel(f) {
-    if (f.sample) return f.sample.damaged ? { damaged: f.sample.damaged } : (f.sample.counts || fakeCounts(f));
+    if (f.sample) return f.sample.damaged ? { damaged: f.sample.damaged } : f.sample.counts ? demoOr(f, () => f.sample.counts) : fakeCounts(f);
     if (!f.file || f.size === 0) return f.size === 0 ? { damaged: 1 } : fakeCounts(f);
     if (/corrupt|damaged/i.test(f.name)) return { damaged: Math.max(1, Math.round(f.size / 760)) };
     if (f.ext === 'ifc') {
       const whole = f.file.size <= 200e6;
       const txt = await readText(whole ? f.file : f.file.slice(0, 200e6));
-      return txt == null ? fakeCounts(f) : analyseIfcText(f, txt, whole);
+      if (txt != null) { const dmg = stepDamage(txt, whole); if (dmg) return { damaged: dmg }; }
+      return demoOr(f, () => (txt == null ? fakeCounts(f) : analyseIfcText(f, txt, whole)));
     }
     if (f.ext === 'ifczip') {
       const z = await openZip(f.file);
       const ent = z && z.entries.find((x) => /\.ifc$/i.test(x.name));
       if (!z) return { damaged: 1, zip: true };
       if (!ent) return { empty: true };
-      const txt = await z.read(ent);
-      return txt == null ? fakeCounts(f) : analyseIfcText(f, txt, true);
+      return demoOr(f, async () => { const txt = await z.read(ent); return txt == null ? fakeCounts(f) : analyseIfcText(f, txt, true); });
     }
     // STEP AP203/214: no steel semantics, so only structure is read; numbers we can't know stay estimates
     const txt = await readText(f.file.size > 200e6 ? f.file.slice(0, 200e6) : f.file);
     if (txt == null) return fakeCounts(f);
     const dmg = stepDamage(txt, f.file.size <= 200e6);
     if (dmg) return { damaged: dmg };
+    if (DEMO_MODEL()) return demoOr(f, () => null);
     const nauo = (txt.match(/NEXT_ASSEMBLY_USAGE_OCCURRENCE\s*\(/gi) || []).length;
     const products = (txt.match(/=\s*PRODUCT\s*\(/gi) || []).length;
     const base = fakeCounts(f);

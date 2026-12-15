@@ -259,5 +259,176 @@
     return api;
   }
 
-  window.Viewer3D = { create, PRESETS };
+  /* ================================================================== solid bar (nesting preview) */
+  /**
+   * Viewer3D.bar(el, { stockMm, profile: { type: 'I'|'U'|'RHS'|'O', h, b }, segments: [{ x0, x1, kind: 'part'|'rest', mark, label, color }],
+   *                    selected, camera, onPick(mark|null) })  → { view(name), zoomBy(f), fit(), update({selected}), destroy() }
+   * A steel bar drawn as extruded profile solids (flat shaded, back faces culled, painter's sort), one solid per part.
+   */
+  const BAR_PRESETS = { iso: { yaw: -28, pitch: 24 }, top: { yaw: 0, pitch: 89.9 }, side: { yaw: 0, pitch: 0 }, end: { yaw: -90, pitch: 0 } };
+  function profilePoly(pr) {
+    const h = pr.h || 300, b = pr.b || 150, tf = Math.max(8, h * 0.035), tw = Math.max(6, h * 0.022);
+    // (y = width, z = height), counter-clockwise seen from +x
+    if (pr.type === 'RHS') return [[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]];
+    if (pr.type === 'O') return Array.from({ length: 20 }, (_, i) => [Math.cos(i / 20 * 2 * Math.PI) * h / 2, Math.sin(i / 20 * 2 * Math.PI) * h / 2]);
+    if (pr.type === 'U') return [[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, -h / 2 + tf], [-b / 2 + tw, -h / 2 + tf], [-b / 2 + tw, h / 2 - tf], [b / 2, h / 2 - tf], [b / 2, h / 2], [-b / 2, h / 2]];
+    return [[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, -h / 2 + tf], [tw / 2, -h / 2 + tf], [tw / 2, h / 2 - tf], [b / 2, h / 2 - tf], [b / 2, h / 2],
+      [-b / 2, h / 2], [-b / 2, h / 2 - tf], [-tw / 2, h / 2 - tf], [-tw / 2, -h / 2 + tf], [-b / 2, -h / 2 + tf]];
+  }
+  function shade(hex, f) {
+    const v = parseInt(hex.slice(1), 16);
+    const c = [v >> 16, (v >> 8) & 255, v & 255].map((x) => Math.max(0, Math.min(255, Math.round(x * f))));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+
+  function bar(host, opts) {
+    const o = Object.assign({ segments: [], camera: {} }, opts);
+    const cam = o.camera;
+    if (cam.yaw == null) Object.assign(cam, BAR_PRESETS.iso, { zoom: 1, panX: 0, panY: 0 });
+    const canvas = document.createElement('canvas');
+    canvas.className = 'v3d-canvas'; canvas.tabIndex = 0;
+    canvas.setAttribute('aria-label', '3D bar. Drag to orbit, right-drag to pan, scroll to zoom, click a part to select it.');
+    host.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    const poly = profilePoly(o.profile || {});
+    const L = o.stockMm || 12000, H = (o.profile && o.profile.h) || 300;
+    const centre = [L / 2, 0, 0], radius = Math.hypot(L, H, (o.profile && o.profile.b) || 150) / 2;
+    // faces: [{ pts: [[x,y,z]…], n: [nx,ny,nz], seg }]
+    const faces = [];
+    const area = poly.reduce((s, q, i) => { const r = poly[(i + 1) % poly.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0);
+    const ccw = area > 0 ? 1 : -1;
+    o.segments.forEach((sg, si) => {
+      const P = (x, q) => [x, q[0], q[1]];
+      poly.forEach((q, i) => {
+        const r = poly[(i + 1) % poly.length];
+        const ey = r[0] - q[0], ez = r[1] - q[1], len = Math.hypot(ey, ez) || 1;
+        faces.push({ pts: [P(sg.x0, q), P(sg.x1, q), P(sg.x1, r), P(sg.x0, r)], n: [0, ez / len * ccw, -ey / len * ccw], seg: si });
+      });
+      faces.push({ pts: poly.map((q) => P(sg.x1, q)), n: [1, 0, 0], seg: si, cap: true });
+      faces.push({ pts: poly.slice().reverse().map((q) => P(sg.x0, q)), n: [-1, 0, 0], seg: si, cap: true });
+    });
+    let W = 0, Hc = 0, dpr = 1, drawn = [], raf = 0, anim = 0;
+    function basis() {
+      const y = rad(cam.yaw), p = rad(cam.pitch);
+      const right = [Math.cos(y), Math.sin(y), 0];
+      const fwd = [-Math.sin(y) * Math.cos(p), Math.cos(y) * Math.cos(p), -Math.sin(p)];
+      const up = [right[1] * fwd[2] - right[2] * fwd[1], right[2] * fwd[0] - right[0] * fwd[2], right[0] * fwd[1] - right[1] * fwd[0]];
+      return { right, up, fwd };
+    }
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    function draw() {
+      const B = basis();
+      // fit the bar's box for the current angle, so orbiting never throws it off screen
+      const bw = (o.profile && o.profile.b) || 150;
+      let ex = 0, ey = 0;
+      [0, L].forEach((x) => [-bw / 2, bw / 2].forEach((y) => [-H / 2, H / 2].forEach((z) => { const d = [x - centre[0], y, z]; ex = Math.max(ex, Math.abs(dot(d, B.right))); ey = Math.max(ey, Math.abs(dot(d, B.up))); })));
+      const k = Math.min((W * 0.44) / (ex || 1), (Hc * 0.36) / (ey || 1)) * cam.zoom;
+      const pr = (q) => { const d = [q[0] - centre[0], q[1] - centre[1], q[2] - centre[2]]; return [W / 2 + cam.panX + dot(d, B.right) * k, Hc / 2 + cam.panY - dot(d, B.up) * k, dot(d, B.fwd)]; };
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hc);
+      // ground shadow
+      const g0 = pr([0, 0, -H / 2 - 2]), g1 = pr([L, 0, -H / 2 - 2]);
+      ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.lineWidth = Math.max(6, H * k * 0.5); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(g0[0], g0[1] + 6); ctx.lineTo(g1[0], g1[1] + 6); ctx.stroke();
+      const light = [-0.35, -0.45, 0.82];
+      drawn = [];
+      faces.forEach((f) => {
+        if (dot(f.n, B.fwd) >= 0) return; // facing away
+        const pts = f.pts.map(pr);
+        drawn.push({ f, pts, d: pts.reduce((s, q) => s + q[2], 0) / pts.length - (f.cap ? 1e-3 : 0) });
+      });
+      drawn.sort((a, b) => b.d - a.d);
+      drawn.forEach(({ f, pts }) => {
+        const sg = o.segments[f.seg], sel = sg.mark && sg.mark === o.selected, hov = sg.mark && sg.mark === o.hover;
+        const base = sel ? '#e3a3ab' : sg.color || '#c9ced4';
+        const lum = 0.62 + 0.38 * Math.max(0, dot(f.n, light) * -1 * -1);
+        ctx.fillStyle = shade(base, hov && !sel ? lum * 1.08 : lum);
+        ctx.strokeStyle = sel ? '#b1051d' : f.cap ? 'rgba(60,66,74,.55)' : 'rgba(60,66,74,.22)';
+        ctx.lineWidth = sel ? 1.4 : 0.8; ctx.lineJoin = 'round';
+        ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.fill(); ctx.stroke();
+      });
+      // saw cuts: red outline of the profile at each cut
+      ctx.strokeStyle = '#b1051d'; ctx.lineWidth = 1.6;
+      (o.cuts || []).forEach((x) => { const pts = poly.map((q) => pr([x, q[0], q[1]])); ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.stroke(); });
+      // labels above each segment when there is room
+      ctx.font = '600 12px Noto Sans, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      o.segments.forEach((sg) => {
+        if (!sg.label) return;
+        const a = pr([sg.x0, 0, H / 2]), b = pr([sg.x1, 0, H / 2]), t = pr([(sg.x0 + sg.x1) / 2, 0, H / 2]);
+        const room = Math.hypot(b[0] - a[0], b[1] - a[1]), w = ctx.measureText(sg.label).width;
+        if (room < Math.min(w, 60) && sg.mark !== o.selected) return;
+        const y = Math.min(a[1], b[1], t[1]) - 10;
+        ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(t[0] - w / 2 - 4, y - 17, w + 8, 18);
+        ctx.fillStyle = sg.mark && sg.mark === o.selected ? '#b1051d' : sg.kind === 'rest' ? '#6b7280' : sg.textColor || '#333';
+        ctx.fillText(sg.label, t[0], y);
+      });
+      // axis gizmo
+      const ox = 34, oy = Hc - 30;
+      [[[1, 0, 0], '#d64545', 'X'], [[0, 1, 0], '#2e9e5b', 'Y'], [[0, 0, 1], '#2f6fd6', 'Z']].forEach(([v, c, t]) => {
+        const sx = dot(v, B.right) * 18, sy = -dot(v, B.up) * 18;
+        ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + sx, oy + sy); ctx.stroke();
+        ctx.fillStyle = c; ctx.font = '700 10px system-ui'; ctx.textBaseline = 'middle'; ctx.fillText(t, ox + sx * 1.4, oy + sy * 1.4);
+      });
+    }
+    function inside(x, y, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+    function pick(cx, cy) {
+      const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+      for (let i = drawn.length - 1; i >= 0; i--) if (inside(x, y, drawn[i].pts)) return o.segments[drawn[i].f.seg].mark || null;
+      return null;
+    }
+    function resize() {
+      const r = host.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+      W = Math.max(50, r.width); Hc = Math.max(50, r.height);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(Hc * dpr); canvas.style.width = W + 'px'; canvas.style.height = Hc + 'px';
+      draw();
+    }
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+    function animateTo(t, ms = 320) {
+      const from = { ...cam }; let dy = ((t.yaw != null ? t.yaw : cam.yaw) - from.yaw) % 360; if (dy > 180) dy -= 360; if (dy < -180) dy += 360;
+      const t0 = performance.now(); cancelAnimationFrame(anim);
+      const tick = (now) => { const u = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - u, 3); cam.yaw = from.yaw + dy * e;
+        ['pitch', 'zoom', 'panX', 'panY'].forEach((key) => { if (t[key] != null) cam[key] = from[key] + (t[key] - from[key]) * e; }); draw(); if (u < 1) anim = requestAnimationFrame(tick); };
+      anim = requestAnimationFrame(tick);
+    }
+    let drag = null, moved = false;
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('mousedown', (e) => { canvas.focus({ preventScroll: true }); drag = { x: e.clientX, y: e.clientY, pan: e.button !== 0 || e.shiftKey || o.panMode, yaw: cam.yaw, pitch: cam.pitch, px: cam.panX, py: cam.panY }; moved = false; e.preventDefault(); });
+    const onMove = (e) => {
+      if (drag) {
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+        moved = true; canvas.classList.add(drag.pan ? 'is-panning' : 'is-orbiting');
+        if (drag.pan) { cam.panX = drag.px + dx; cam.panY = drag.py + dy; } else { cam.yaw = drag.yaw - dx * 0.4; cam.pitch = Math.max(-89.9, Math.min(89.9, drag.pitch + dy * 0.3)); }
+        return schedule();
+      }
+      if (e.target !== canvas) return;
+      const m = pick(e.clientX, e.clientY); canvas.style.cursor = m ? 'pointer' : 'grab';
+      if (m !== o.hover) { o.hover = m; schedule(); }
+    };
+    const onUp = (e) => { if (!drag) return; const was = moved; drag = null; canvas.classList.remove('is-panning', 'is-orbiting'); if (!was && e.target === canvas && o.onPick) o.onPick(pick(e.clientX, e.clientY)); };
+    window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault(); const r = canvas.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      const nz = Math.max(0.5, Math.min(60, cam.zoom * f)), real = nz / cam.zoom, mx = e.clientX - r.left - W / 2, my = e.clientY - r.top - Hc / 2;
+      cam.panX = mx - (mx - cam.panX) * real; cam.panY = my - (my - cam.panY) * real; cam.zoom = nz; schedule();
+    }, { passive: false });
+    canvas.addEventListener('dblclick', () => api.fit());
+    canvas.addEventListener('keydown', (e) => {
+      const keys = { ArrowLeft: () => (cam.yaw += 10), ArrowRight: () => (cam.yaw -= 10), ArrowUp: () => (cam.pitch = Math.min(89.9, cam.pitch + 8)), ArrowDown: () => (cam.pitch = Math.max(-89.9, cam.pitch - 8)) };
+      if (keys[e.key]) { e.preventDefault(); keys[e.key](); schedule(); }
+    });
+    const ro = window.ResizeObserver ? new ResizeObserver(resize) : null;
+    if (ro) ro.observe(host); else window.addEventListener('resize', resize);
+    const api = {
+      canvas,
+      update(next) { Object.assign(o, next); schedule(); },
+      view(name) { const p = BAR_PRESETS[name]; if (p) animateTo(Object.assign({ zoom: 1, panX: 0, panY: 0 }, p)); },
+      zoomBy(f) { animateTo({ zoom: Math.max(0.5, Math.min(60, cam.zoom * f)) }, 180); },
+      fit() { animateTo({ zoom: 1, panX: 0, panY: 0 }); },
+      destroy() { cancelAnimationFrame(anim); cancelAnimationFrame(raf); window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); if (ro) ro.disconnect(); else window.removeEventListener('resize', resize); canvas.remove(); },
+    };
+    resize();
+    return api;
+  }
+
+  window.Viewer3D = { create, bar, PRESETS, BAR_PRESETS };
 })();

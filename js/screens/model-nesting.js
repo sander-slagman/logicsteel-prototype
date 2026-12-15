@@ -245,9 +245,16 @@
 
   const RANK = { rejected: 4, review: 3, calculating: 3, approved: 1, closed: 1, sent: 1 };
   /** Overall nesting state of an assembly: { status, jobId, text } */
-  function nestOf(a) {
+  /** App-created nesting jobs covering this assembly (or one of its parts), via Data.nestRef */
+  function jobRefOf(a, pid) {
+    if (!Data.nestRef || !a || !a.phaseId || !pid) return null;
+    return Data.nestRef(pid, a.phaseId, a.mark) || (a.parts || []).map((pt) => Data.nestRef(pid, a.phaseId, a.mark, pt.mark)).find(Boolean) || null;
+  }
+  function nestOf(a, pid) {
     let status = 'none'; let jobId = null;
-    if (a.parts && a.parts.length) {
+    const own = jobRefOf(a, pid);
+    if (own) { status = (Data.job(own.jobId) || {}).status || own.status; jobId = own.jobId; }
+    else if (a.parts && a.parts.length) {
       a.parts.forEach((pt) => {
         if (!pt.nest) return;
         const s = (Data.job(pt.nest.jobId) || {}).status || pt.nest.status;
@@ -258,7 +265,9 @@
       : status === 'calculating' ? `Calculating · ${jobId}` : `Nested · ${jobId}`;
     return { status, jobId, text };
   }
-  function nestedPartCount(a) {
+  function nestedPartCount(a, pid) {
+    const own = jobRefOf(a, pid);
+    if (own && own.status !== 'rejected') return a.parts && a.parts.length ? a.parts.reduce((s, pt) => s + (pt.qty || 1), 0) : (a.qty || 1);
     if (a.parts && a.parts.length) return a.parts.filter((pt) => pt.nest && pt.nest.status !== 'rejected').reduce((s, pt) => s + (pt.qty || 1), 0);
     return a.nestJob ? (a.qty || 1) : 0;
   }
@@ -267,7 +276,7 @@
   function memberColor(st, pid, m) {
     if (st.colourBy === 'nesting') {
       const a = assemblyFor(pid, m.mark);
-      return NEST_COLOR[a ? nestOf(a).status : 'none'] || NEST_COLOR.none;
+      return NEST_COLOR[a ? nestOf(a, pid).status : 'none'] || NEST_COLOR.none;
     }
     return PAL[m.phaseIdx % PAL.length];
   }
@@ -361,7 +370,7 @@
     const model = buildModel(pid);
     const stripRows = rows.map((a) => {
       const ph = phs.find((x) => x.id === a.phaseId) || active;
-      const n = nestOf(a);
+      const n = nestOf(a, pid);
       const warns = (a.warnings || []).length;
       return `<tr class="mn-row${a.mark === sel ? ' is-selected' : ''}${model.byMark[a.mark] ? '' : ' is-nomodel'}" data-row="${e(a.mark)}">
         <td class="mn-c-mark">${e(a.mark)}</td><td title="${e(a.name)}">${e(a.name)}</td><td title="${e(a.profile)}">${e(a.profile)}</td>
@@ -575,7 +584,7 @@
         const ph = phasesOf(Store.project(pid)).find((x) => x.id === (a && a.phaseId));
         tip.innerHTML = `<div class="mn-tip__l1"><b>${e(mark)}</b><span>${e(a ? a.name : '')}</span></div>
           <div>${a ? `${e(a.profile)} · ${e(a.material)} · ${fmtN(a.lengthMm)} mm · ${fmtN(a.weightKg)} kg` : ''}</div>
-          <div class="mn-tip__l3"><i style="background:${ph ? ph.color : '#999'}"></i>${ph ? e(phaseLabel(ph)) : 'No phase'} · ${a ? nestedPartCount(a) : 0} parts nested</div>`;
+          <div class="mn-tip__l3"><i style="background:${ph ? ph.color : '#999'}"></i>${ph ? e(phaseLabel(ph)) : 'No phase'} · ${a ? nestedPartCount(a, pid) : 0} parts nested</div>`;
         tip.classList.remove('hidden');
         const v = vp.getBoundingClientRect();
         let x = cx - v.left + 16; let y = cy - v.top + 10;
@@ -635,7 +644,7 @@
       const m = buildModel(pid).byMark[mark][0];
       tip.innerHTML = `<div class="mn-tip__l1"><b>${e(mark)}</b><span>${e(a ? a.name : TYPES[m.type].label)}</span></div>
         <div>${a ? `${e(a.profile)} · ${e(a.material)} · ${fmtN(a.lengthMm)} mm · ${fmtN(a.weightKg)} kg` : ''}</div>
-        <div class="mn-tip__l3"><i style="background:${ph ? ph.color : '#999'}"></i>${ph ? e(phaseLabel(ph)) : 'No phase'} · ${a ? nestedPartCount(a) : 0} parts nested</div>`;
+        <div class="mn-tip__l3"><i style="background:${ph ? ph.color : '#999'}"></i>${ph ? e(phaseLabel(ph)) : 'No phase'} · ${a ? nestedPartCount(a, pid) : 0} parts nested</div>`;
       tip.classList.remove('hidden');
       const v = vp.getBoundingClientRect();
       let x = ev.clientX - v.left + 16; let y = ev.clientY - v.top + 10;
