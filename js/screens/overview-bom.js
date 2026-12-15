@@ -150,12 +150,7 @@
   const partCache = {};
   /** Parts with the nesting status of app-created jobs overlaid (Data.nestRef) */
   function partsOf(pid, a) {
-    const list = rawParts(pid, a);
-    if (!Data.nestRef || !a.phaseId) return list;
-    return list.map((x) => {
-      const r = Data.nestRef(pid, a.phaseId, a.mark, x.mark);
-      return r ? Object.assign({}, x, { nest: { jobId: r.jobId, slot: null, kind: r.kind, status: r.status } }) : x;
-    });
+    return Data.partsWithNest(pid, a, rawParts(pid, a));
   }
   function rawParts(pid, a) {
     if (a.parts && a.parts.length) return a.parts;
@@ -181,10 +176,10 @@
 
   /** Nesting reference shown for an assembly row */
   function asmNest(pid, a) {
-    const own = Data.nestRef && a.phaseId && (Data.nestRef(pid, a.phaseId, a.mark) || partsOf(pid, a).map((x) => Data.nestRef(pid, a.phaseId, a.mark, x.mark)).find(Boolean));
+    const own = Data.asmNestRef && a.phaseId && Data.asmNestRef(pid, a.phaseId, a.mark);
     if (own) return { jobId: own.jobId, status: jobStatus(own.jobId, own.status) };
-    if (a.nestJob) return { jobId: a.nestJob, status: jobStatus(a.nestJob, a.nestStatus) };
-    const main = (a.parts || []).find((x) => x.nest);
+    if (a.nestJob && !(Data.job(a.nestJob) || {}).unlinked) return { jobId: a.nestJob, status: jobStatus(a.nestJob, a.nestStatus) };
+    const main = partsOf(pid, a).find((x) => x.nest);
     return main ? { jobId: main.nest.jobId, status: jobStatus(main.nest.jobId, main.nest.status) } : null;
   }
   const chipTone = (status) => (status === 'approved' || status === 'sent' ? 'ok' : status === 'rejected' ? 'bad' : status === 'closed' ? 'muted' : 'warn');
@@ -680,6 +675,8 @@
         const pieces = layout.pieces.map((pc) => `<span class="ob-piece${pc.mark === x.mark ? ' is-me' : ''}" style="width:${Math.round(pc.lengthMm * scale)}px">${e(pc.mark)}</span><span class="ob-kerf"></span>`).join('');
         bar = `<div class="ob-barlayout">${pieces}<span class="ob-scrap"></span></div>
           <p class="ob-cap">${e(layout.id)} / ${job.stockCount} · stock ${e(layout.profile)} × ${num(layout.stockMm)} · kerf 2 × ${layout.pieces.length * 4} · scrap ${num(layout.scrapMm || 0)} mm</p>`;
+      } else if (job && (job.status === 'calculating' || job.stockCount == null)) {
+        bar = `<p class="ob-cap">${job.status === 'calculating' ? 'Layout follows when the calculation is done' : 'Open the job for its layout'}</p>`;
       } else if (job) {
         const fill = Math.round((job.efficiency || 0.8) * 100);
         bar = `<div class="ob-barlayout ob-barlayout--generic"><span class="ob-piece is-me" style="width:${Math.round(464 * 0.35)}px">${e(x.mark)}</span><span class="ob-kerf"></span><span class="ob-piece" style="width:${Math.round(464 * (fill / 100 - 0.36))}px">other parts</span><span class="ob-scrap"></span></div>

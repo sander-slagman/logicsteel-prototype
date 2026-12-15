@@ -59,7 +59,8 @@ window.Data = window.Data || {};
    */
   const nestIdx = {};
   Data.nestRef = function (pid, phaseId, asm, part) {
-    const jobs = Data.jobs(pid).filter((j) => Array.isArray(j.partKeys) || Array.isArray(j.partMarks));
+    // a discarded job (unlinked) returns its parts to the BOM unnested
+    const jobs = Data.jobs(pid).filter((j) => !j.unlinked && (Array.isArray(j.partKeys) || Array.isArray(j.partMarks)));
     const sig = jobs.map((j) => j.id + ':' + j.status + ':' + (j.partKeys || j.partMarks).length).join(',');
     let ix = nestIdx[pid];
     if (!ix || ix.sig !== sig) {
@@ -67,7 +68,7 @@ window.Data = window.Data || {};
       jobs.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).forEach((j) => {
         const ref = { jobId: j.id, status: j.status, kind: j.kind };
         const put = (k) => { if (!map.has(k)) map.set(k, ref); };
-        if (Array.isArray(j.partKeys)) j.partKeys.forEach(put);
+        if (Array.isArray(j.partKeys)) j.partKeys.forEach((k) => { put(k); const i = k.indexOf('/'); if (i > 0) put(k.slice(0, i) + '/*'); });
         else (j.phaseIds || []).forEach((ph) => j.partMarks.forEach((m) => put(ph + '|~' + m))); // older jobs: marks only
       });
       ix = nestIdx[pid] = { sig, map };
@@ -75,6 +76,16 @@ window.Data = window.Data || {};
     const m = ix.map;
     return (part && (m.get(phaseId + '|' + asm + '/' + part) || m.get(phaseId + '|~' + part))) || m.get(phaseId + '|' + asm) || m.get(phaseId + '|~' + asm) || null;
   };
+  /** Any app-created job holding the assembly or at least one of its parts (for assembly chips) */
+  Data.asmNestRef = (pid, phaseId, asm) => Data.nestRef(pid, phaseId, asm) || (Data.nestRef(pid, phaseId, asm + '/*', null) || null);
+  /** Where a BOM part is nested: the newest app-created job that holds it, else its seeded nest info, else null */
+  Data.partNest = function (pid, a, pt) {
+    const r = pid && a && a.phaseId ? Data.nestRef(pid, a.phaseId, a.mark, pt.mark) : null;
+    if (r) return { jobId: r.jobId, slot: null, kind: r.kind, status: r.status };
+    return pt.nest && !(Data.job(pt.nest.jobId) || {}).unlinked ? pt.nest : null;
+  };
+  /** The assembly's parts with Data.partNest applied (new objects; the stored BOM is not changed) */
+  Data.partsWithNest = (pid, a, parts) => parts.map((pt) => { const n = Data.partNest(pid, a, pt); return n === pt.nest ? pt : Object.assign({}, pt, { nest: n }); });
   Data.machine = (id) => (Store.db.machines || []).find((m) => m.id === id);
   Data.nextJobId = () => {
     const n = Math.max(0, ...(Store.db.nestingJobs || []).map((j) => +j.id.replace(/\D/g, '') || 0)) + 1;

@@ -236,7 +236,10 @@
     return fp ? fp.assembly.mark : null;
   }
 
-  function partsOf(a) {
+  function partsOf(a, pid) {
+    return pid && Data.partsWithNest ? Data.partsWithNest(pid, a, rawPartsOf(a)) : rawPartsOf(a);
+  }
+  function rawPartsOf(a) {
     if (a.parts && a.parts.length) return a.parts;
     const pm = 'P-' + a.mark.replace(/^[A-Z]+-/, '') + '1';
     return [{ mark: pm, name: a.name, profile: a.profile, material: a.material, lengthMm: a.lengthMm, qty: a.qty || 1, weightKg: a.weightKg,
@@ -248,7 +251,7 @@
   /** App-created nesting jobs covering this assembly (or one of its parts), via Data.nestRef */
   function jobRefOf(a, pid) {
     if (!Data.nestRef || !a || !a.phaseId || !pid) return null;
-    return Data.nestRef(pid, a.phaseId, a.mark) || (a.parts || []).map((pt) => Data.nestRef(pid, a.phaseId, a.mark, pt.mark)).find(Boolean) || null;
+    return Data.asmNestRef(pid, a.phaseId, a.mark);
   }
   function nestOf(a, pid) {
     let status = 'none'; let jobId = null;
@@ -478,7 +481,7 @@
 
   function inspectorSelected(pid, p, phs, a, model) {
     const ph = phs.find((x) => x.id === a.phaseId);
-    const parts = partsOf(a);
+    const parts = partsOf(a, pid);
     const qty = parts.reduce((s, x) => s + (x.qty || 1), 0);
     const nestedQty = parts.filter((x) => x.nest).reduce((s, x) => s + (x.qty || 1), 0);
     const jobs = [...new Set(parts.filter((x) => x.nest).map((x) => x.nest.jobId))];
@@ -497,7 +500,7 @@
         <span class="mn-part__text"><span><b>${e(pt.mark)}</b> <span class="mn-muted">×${pt.qty || 1}</span></span>
           <span class="mn-muted">${e(pt.profile)}${/^PL/.test(pt.profile) ? ' ' + e((pt.name || '').toLowerCase()) : ''} · ${fmtN(pt.lengthMm)} mm</span></span>
         <span class="mn-part__nest">${s ? Data.jobBadge(s) : '<span class="badge badge--neutral badge--dot">Not nested</span>'}
-          ${pt.nest ? `<a class="mn-part__job" href="#/p/${pid}/nesting/${encodeURIComponent(pt.nest.jobId)}?part=${encodeURIComponent(pt.mark)}">${e(pt.nest.jobId)} · ${e(pt.nest.slot || '')}</a>` : ''}</span>
+          ${pt.nest ? `<a class="mn-part__job" href="#/p/${pid}/nesting/${encodeURIComponent(pt.nest.jobId)}?part=${encodeURIComponent(pt.mark)}">${e(pt.nest.jobId)}${pt.nest.slot ? ' · ' + e(pt.nest.slot) : ''}</a>` : ''}</span>
       </div>`;
     }).join('');
     return `

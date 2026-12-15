@@ -306,10 +306,13 @@
     return `<a class="nc-chip nc-chip--${tone}" href="#/p/${pid}/nesting/${esc(jobId)}" title="Open ${esc(label)}" data-stop><i></i>${esc(label)}${ic('arrow-right', 10)}</a>`;
   }
   function asmChips(pid, a) {
+    const own = Data.asmNestRef(pid, a.phaseId, a.mark);
+    if (own) return chip(pid, own.jobId, own.jobId, own.status);
     if (a.parts && a.parts.length) {
-      const jobs = uniq(a.parts.filter((p) => p.nest).map((p) => p.nest.jobId));
+      const parts = Data.partsWithNest(pid, a, a.parts);
+      const jobs = uniq(parts.filter((p) => p.nest).map((p) => p.nest.jobId));
       if (!jobs.length) return '<span class="nc-chip nc-chip--none">Not nested</span>';
-      const first = a.parts.find((p) => p.nest);
+      const first = parts.find((p) => p.nest);
       return chip(pid, jobs[0], jobs[0], first.nest.status) + (jobs.length > 1 ? `<span class="nc-chip nc-chip--more">+${jobs.length - 1}</span>` : '');
     }
     if (a.nestJob) return chip(pid, a.nestJob, a.nestJob, a.nestStatus);
@@ -383,7 +386,7 @@
           <span class="nc-c nc-quick"><a class="nc-qbtn" href="#/p/${pid}/model?sel=${encodeURIComponent(a.mark)}" title="View in model" data-stop>${ic('model', 16)}</a><button class="nc-qbtn" data-more="${esc(a.mark)}" title="More">${ic('kebab', 16)}</button></span>
         </div>`;
         if (aOpen) {
-          a.parts.forEach((pt) => {
+          Data.partsWithNest(pid, a, a.parts).forEach((pt) => {
             const k = 'p:' + ph.id + ':' + a.mark + '/' + pt.mark;
             const on = !!f.sel[k];
             out += `<div class="nc-row nc-row--part ${on ? 'is-sel' : ''}" data-row-item="${esc(k)}">
@@ -395,7 +398,7 @@
               <span class="nc-c nc-r">${num(pt.lengthMm)}</span>
               <span class="nc-c nc-r">${num(pt.qty)}</span>
               <span class="nc-c nc-r">${num(pt.weightKg)}</span>
-              <span class="nc-c nc-chips">${pt.nest ? chip(pid, pt.nest.jobId, pt.nest.jobId + ' · ' + pt.nest.slot, pt.nest.status) : '<span class="nc-chip nc-chip--none">Not nested</span>'}</span>
+              <span class="nc-c nc-chips">${pt.nest ? chip(pid, pt.nest.jobId, pt.nest.jobId + (pt.nest.slot ? ' · ' + pt.nest.slot : ''), pt.nest.status) : '<span class="nc-chip nc-chip--none">Not nested</span>'}</span>
               <span class="nc-c nc-quick"><a class="nc-qbtn" href="#/p/${pid}/model?sel=${encodeURIComponent(a.mark)}" title="View in model" data-stop>${ic('model', 16)}</a><button class="nc-qbtn" data-more="${esc(pt.mark)}" title="More">${ic('kebab', 16)}</button></span>
             </div>`;
           });
