@@ -345,15 +345,17 @@
   /** Sample files (no real File object). counts/damaged/ncFiles make the demo match the Figma frames */
   const SAMPLES = {
     good: [
-      { name: 'DC_Zwolle_HallB.ifc', size: 48.2e6, sample: { counts: { assemblies: 312, parts: 32423, weightKg: 186400, profiles: 23, phases: 6 }, hall: true } },
-      { name: 'HallB_NC1.zip', size: 6.4e6, sample: { ncFiles: 312, unmatched: 12 } },
-      { name: 'HallB_BOM.xlsx', size: 420e3, sample: { matched: 1284 } },
+      { name: 'DC_Zwolle_HallC.ifc', size: 48.2e6, sample: { counts: { assemblies: 312, parts: 32423, weightKg: 186400, profiles: 23, phases: 6 }, hall: true } },
+      { name: 'HallC_NC1.zip', size: 6.4e6, sample: { ncFiles: 282, unmatched: 0 } },
+      { name: 'HallC_BOM.xlsx', size: 420e3, sample: { matched: 282 } },
     ],
+    // clicking "Add more files" once the set above is in: one more export per click
+    more: (n) => ({ name: `HallC_NC1_rev${n + 1}.zip`, size: 1.2e6 + n * 0.3e6, sample: { ncFiles: 24 + n * 6, unmatched: 0 } }),
     errors: [
       { name: 'HallB_drawings.dwg', size: 2.1e6, sample: {} },
       { name: 'HallB_rev3.ifc', size: 812e6, sample: {} },
       { name: 'HallB_mezzanine.ifc', size: 36.7e6, sample: { damaged: 48210 } },
-      { name: 'DC_Zwolle_HallB (1).ifc', size: 48.2e6, sample: { counts: { assemblies: 312, parts: 32423, weightKg: 186400, profiles: 23, phases: 6 }, hall: true } },
+      { name: 'DC_Zwolle_HallC (1).ifc', size: 48.2e6, sample: { counts: { assemblies: 312, parts: 32423, weightKg: 186400, profiles: 23, phases: 6 }, hall: true } },
     ],
   };
 
@@ -601,7 +603,7 @@
     if (f.kind === 'model') {
       f.result = res && !res.damaged && !res.empty && (res.parts || res.real) ? res : (window.DEMO_IFC ? analyseIfcText(f, window.DEMO_IFC, true) : fakeCounts(f));
     } else if (f.kind === 'nc') {
-      const files = (res && res.files) || (f.ext === 'zip' ? Math.max(12, Math.round(f.size / 300)) : 1);
+      const files = (res && res.files) || (f.sample && f.sample.ncFiles) || (f.ext === 'zip' ? Math.max(12, Math.round(f.size / 300)) : 1);
       f.result = { files, unmatched: 0, unmatchedNames: [] };
     } else if (f.kind === 'bom') {
       f.result = { matched: (res && res.rows) || demoParts() };
@@ -674,12 +676,12 @@
     const files = shownFiles();
     const demo = ``;
     if (!files.length) {
-      return `<label class="np-drop np-drop--big" data-np-drop>
+      return `<div class="np-drop np-drop--big" data-np-drop data-np-simulate role="button" tabindex="0" title="Click to add the demo export files">
           ${SVG.uploadLg}
-          <span class="np-drop__t">Drop Tekla export files here or <span class="np-browse">browse</span></span>
+          <span class="np-drop__t">Drop Tekla export files here or <span class="np-browse">click to upload</span></span>
           <span class="np-drop__h">IFC, STEP, DSTV/NC1 (.nc1, .zip) or BOM (.csv, .xlsx) </span>
-          <input type="file" multiple accept="${ACCEPT}" data-np-input hidden>
-        </label>${demo}`;
+        </div>
+        <input type="file" multiple accept="${ACCEPT}" data-np-input hidden>${demo}`;
     }
     const busy = anyBusy();
     const errors = files.filter((f) => f.status === 'error');
@@ -690,12 +692,12 @@
     else if (noModel) summary = `<div class="np-summary np-summary--error">${SVG.error}<span>Add an IFC or STEP model to continue</span></div>`;
     else if (errors.length) summary = `<div class="np-summary">${SVG.warn}<span>${errors.length} file${errors.length > 1 ? 's' : ''} couldn't be read · you can continue with the ${ok.length} file${ok.length > 1 ? 's' : ''} that worked</span></div>`;
     else summary = `<div class="np-summary">${SVG.ok}<span>${files.length > 1 ? `All ${files.length} files read` : '1 file read'}</span></div>`;
-    return `<label class="np-drop ${noModel ? 'is-error' : ''}" data-np-drop>
-        ${SVG.upload}<span class="np-drop__t">Add more files – drop them here or <span class="np-browse">browse</span></span>
+    return `<div class="np-drop ${noModel ? 'is-error' : ''}" data-np-drop data-np-simulate role="button" tabindex="0" title="Click to add another export file">
+        ${SVG.upload}<span class="np-drop__t">Add more files – drop them here or <span class="np-browse">click to upload</span></span>
         <span class="pj-spacer"></span>
         <span class="np-drop__h">IFC, STEP, DSTV/NC1 (.nc1, .zip) or BOM (.csv, .xlsx) </span>
-        <input type="file" multiple accept="${ACCEPT}" data-np-input hidden>
-      </label>
+      </div>
+      <input type="file" multiple accept="${ACCEPT}" data-np-input hidden>
       ${summary}
       <div class="np-files">${files.map(fileRow).join('')}</div>
       ${demo}`;
@@ -998,6 +1000,18 @@
           addFiles(fromList(ev.dataTransfer && ev.dataTransfer.files));
         });
 
+        // POC: clicking the drop target simulates an upload of the demo export set (no file picker); real drops still work
+        const simulate = () => {
+          const have = new Set(np.files.map((f) => f.name));
+          let list = SAMPLES.good.filter((x) => !have.has(x.name));
+          if (!list.length) { let n = 1; while (have.has(SAMPLES.more(n).name)) n++; list = [SAMPLES.more(n)]; }
+          if (!np.name.trim()) { np.name = 'Hall C – DC Zwolle'; UI.$('[data-np-name]', root).value = np.name; if (np.nameError) { np.nameError = false; UI.$('[data-np-name]', root).classList.remove('is-invalid'); const er = UI.$('.np-err', root); er && er.remove(); } }
+          if (!np.client.trim()) { np.client = 'Bouwbedrijf Kremer'; UI.$('[data-np-client]', root).value = np.client; }
+          if (!np.deadline) { np.deadline = '2027-01-20'; UI.$('[data-np-deadline]', root).value = np.deadline; }
+          addFiles(list.map((x) => Object.assign({}, x)));
+        };
+        UI.on(root, 'click', '[data-np-simulate]', (ev) => { ev.preventDefault(); simulate(); });
+        UI.on(root, 'keydown', '[data-np-simulate]', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); simulate(); } });
         UI.on(root, 'click', '[data-np-sample]', (ev, el) => {
           ev.preventDefault();
           const kind = el.dataset.npSample;
